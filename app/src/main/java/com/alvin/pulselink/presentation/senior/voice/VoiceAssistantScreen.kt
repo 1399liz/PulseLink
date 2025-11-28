@@ -7,12 +7,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -24,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
@@ -35,8 +41,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +77,10 @@ fun VoiceAssistantScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    
+    // 上滑取消状态 - 提升到根层级
+    var swipeOffset by remember { mutableStateOf(0f) }
+    var showCancelHint by remember { mutableStateOf(false) }
     
     // 显示错误提示 - 使用 PulseLinkSnackbar
     LaunchedEffect(uiState.error) {
@@ -117,7 +134,9 @@ fun VoiceAssistantScreen(
         )
     }
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {
@@ -172,39 +191,58 @@ fun VoiceAssistantScreen(
                         viewModel.onMicReleased()
                     }
                 },
+                onMicCancelled = {
+                    Log.d("VoiceDebug", "Mic cancelled by swipe up!")
+                    if (hasAudioPermission) {
+                        viewModel.onMicCancelled()
+                    }
+                },
                 onNavigateHome = onNavigateHome,
                 onNavigateProfile = onNavigateProfile,
                 sending = uiState.sending,
                 isRecording = uiState.isRecording,
+                swipeOffset = swipeOffset,
+                onSwipeOffsetChange = { swipeOffset = it },
+                showCancelHint = showCancelHint,
+                onShowCancelHintChange = { showCancelHint = it },
                 uiState = uiState
             )
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFFF2F6FB), Color(0xFFE9EEF4))
+        ) { paddingValues ->
+            // Main content
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFFF2F6FB), Color(0xFFE9EEF4))
+                        )
                     )
-                )
-                .padding(paddingValues),
-        ) {
-            Spacer(modifier = Modifier.height(12.dp))
-            ChatList(
-                messages = uiState.messages,
-                isAiThinking = uiState.sending,
-                userAvatarEmoji = uiState.userAvatarEmoji,
-                playingMessageId = uiState.playingMessageId,
-                onPlayAudio = { messageId, downloadUrl ->
-                    if (messageId.isBlank()) {
-                        viewModel.stopAudioPlayback()
-                    } else {
-                        viewModel.playAudioMessage(messageId, downloadUrl)
+                    .padding(paddingValues),
+            ) {
+                Spacer(modifier = Modifier.height(12.dp))
+                ChatList(
+                    messages = uiState.messages,
+                    isAiThinking = uiState.sending,
+                    userAvatarEmoji = uiState.userAvatarEmoji,
+                    playingMessageId = uiState.playingMessageId,
+                    onPlayAudio = { messageId, downloadUrl ->
+                        if (messageId.isBlank()) {
+                            viewModel.stopAudioPlayback()
+                        } else {
+                            viewModel.playAudioMessage(messageId, downloadUrl)
+                        }
                     }
-                }
-            )
+                )
+            }
         }
+        
+        // Recording overlay with voice visualization - 在最顶层
+        RecordingOverlay(
+            isRecording = uiState.isRecording,
+            amplitude = uiState.recordingAmplitude,
+            isCancelling = showCancelHint
+        )
     }
 }
 
@@ -445,10 +483,15 @@ private fun BottomBar(
     onSendClick: () -> Unit,
     onMicPressed: () -> Unit,
     onMicReleased: () -> Unit,
+    onMicCancelled: () -> Unit,
     onNavigateHome: () -> Unit,
     onNavigateProfile: () -> Unit,
     sending: Boolean,
     isRecording: Boolean,
+    swipeOffset: Float,
+    onSwipeOffsetChange: (Float) -> Unit,
+    showCancelHint: Boolean,
+    onShowCancelHintChange: (Boolean) -> Unit,
     uiState: AssistantUiState
 ) {
     Column(
@@ -462,39 +505,6 @@ private fun BottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
         ) {
-            // Recording indicator above input field
-            AnimatedVisibility(
-                visible = isRecording,
-                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = Color(0xFFE3F2FD),
-                            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
-                        )
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = "Recording",
-                        tint = Color(0xFF448AFF),
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Listening... Release to stop",
-                        color = Color(0xFF448AFF),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-            
             // Input field row
             Row(
                 modifier = Modifier
@@ -576,8 +586,309 @@ private fun BottomBar(
             enableVoiceInput = true, // 启用导航栏麦克风
             isRecording = isRecording,
             recordingAmplitude = uiState.recordingAmplitude, // 传递振幅数据
+            swipeOffset = swipeOffset,
+            onSwipeOffsetChange = onSwipeOffsetChange,
+            showCancelHint = showCancelHint,
+            onShowCancelHintChange = onShowCancelHintChange,
             onMicPressed = onMicPressed,
-            onMicReleased = onMicReleased
+            onMicReleased = onMicReleased,
+            onMicCancelled = onMicCancelled // 上滑取消
         )
+    }
+}
+
+/**
+ * Recording overlay with voice visualization using Canvas and Spring animations
+ */
+@Composable
+private fun RecordingOverlay(
+    isRecording: Boolean,
+    amplitude: Float,
+    isCancelling: Boolean
+) {
+    // Animated background color
+    val backgroundColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isRecording) Color.Black.copy(alpha = 0.6f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 300),
+        label = "backgroundColor"
+    )
+    
+    // 性能优化：不录音且背景透明时不渲染
+    if (!isRecording && backgroundColor == Color.Transparent) return
+    
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor),
+        contentAlignment = Alignment.Center
+    ) {
+        // Siri-like wave visualization with cancel state
+        SiriWaveVisualization(
+            volume = amplitude,
+            isCancelling = isCancelling
+        )
+        
+        // Recording status text
+        RecordingStatusText(isCancelling = isCancelling)
+    }
+}
+
+/**
+ * Siri-like waveform visualization using Canvas with attenuation and spring physics
+ */
+@Composable
+private fun SiriWaveVisualization(
+    volume: Float,
+    isCancelling: Boolean
+) {
+    // A. 物理弹性动画：将输入的原始音量转化为平滑的振幅
+    // 即使音量为0，也保持一个最小振幅 (0.1f)，让波浪保持呼吸感
+    // 取消时振幅降至0.05f，波浪接近平直，暗示音频输入被切断
+    val targetAmplitude = if (isCancelling) 0.05f else (volume.coerceIn(0f, 1f) * 1.5f + 0.1f)
+    
+    val animatedAmplitude by animateFloatAsState(
+        targetValue = targetAmplitude,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy, // 无回弹，紧跟声音
+            stiffness = Spring.StiffnessLow // 低刚度，产生类似液体的流动感
+        ),
+        label = "waveAmplitude"
+    )
+    
+    // B. 相位动画：让波浪不断向右流动
+    val infiniteTransition = rememberInfiniteTransition(label = "waveBreathing")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * kotlin.math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wavePhase"
+    )
+    
+    // C. 颜色状态：正常是多彩的，取消时变为柔和的珊瑚红
+    val softCoralRed = Color(0xFFFF8A80) // 柔和的珊瑚红色
+    val waveColor1 by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isCancelling) softCoralRed else Color.Cyan,
+        label = "waveColor1"
+    )
+    val waveColor2 by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isCancelling) softCoralRed else Color.Magenta,
+        label = "waveColor2"
+    )
+    val waveColor3 by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isCancelling) softCoralRed else Color.White,
+        label = "waveColor3"
+    )
+    
+    androidx.compose.foundation.Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .alpha(0.9f) // 轻微透明
+    ) {
+        val width = size.width
+        val height = size.height
+        val centerY = height / 2f
+        
+        // 绘制三条正弦波，参数略有不同以产生交错感
+        
+        // 波浪 1 (Cyan/Red)
+        drawSineWave(
+            amplitude = animatedAmplitude * 50.dp.toPx(),
+            frequency = 1.0f,
+            phase = phase,
+            color = waveColor1.copy(alpha = 0.7f),
+            width = width,
+            centerY = centerY,
+            strokeWidth = 3.dp.toPx()
+        )
+        
+        // 波浪 2 (Magenta/Red) - 相位偏移，频率稍慢
+        drawSineWave(
+            amplitude = animatedAmplitude * 40.dp.toPx(),
+            frequency = 0.8f,
+            phase = phase + 1.5f,
+            color = waveColor2.copy(alpha = 0.6f),
+            width = width,
+            centerY = centerY,
+            strokeWidth = 3.dp.toPx()
+        )
+        
+        // 波浪 3 (White/Red) - 主波浪，振幅最大
+        drawSineWave(
+            amplitude = animatedAmplitude * 60.dp.toPx(),
+            frequency = 1.2f,
+            phase = phase + 3.0f,
+            color = waveColor3.copy(alpha = 0.8f),
+            width = width,
+            centerY = centerY,
+            strokeWidth = 4.dp.toPx()
+        )
+        
+        // Draw center microphone icon circle with gradient effect
+        // 正常状态：柔和的蓝紫色，取消状态：柔和的珊瑚红
+        val micButtonColor = if (isCancelling) Color(0xFFFF8A80) else Color(0xFF6366F1) // Indigo-500
+        
+        drawCircle(
+            color = micButtonColor,
+            radius = 60.dp.toPx(),
+            center = Offset(width / 2f, centerY),
+            style = Fill,
+            alpha = 0.9f
+        )
+    }
+    
+    // Microphone icon overlay
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Mic,
+            contentDescription = "Recording",
+            tint = Color.White,
+            modifier = Modifier.size(48.dp)
+        )
+    }
+}
+
+/**
+ * 绘制单条正弦波的辅助函数（带衰减效果）
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSineWave(
+    amplitude: Float,
+    frequency: Float,
+    phase: Float,
+    color: Color,
+    width: Float,
+    centerY: Float,
+    strokeWidth: Float
+) {
+    val path = androidx.compose.ui.graphics.Path()
+    path.reset()
+    
+    // 步长：5-10px 是性能与平滑度的好平衡点
+    val step = 5f
+    
+    path.moveTo(0f, centerY)
+    
+    var x = 0f
+    while (x <= width) {
+        // 正弦波公式: y = A * sin(ωx + φ)
+        val rawSine = kotlin.math.sin((x / width) * (2 * kotlin.math.PI.toFloat()) * frequency + phase)
+        
+        // 衰减因子 (Attenuation): 让波浪在屏幕两端逐渐变细
+        // 使用抛物线衰减: 4 * x * (1-x) 在 0 和 1 处为 0，在 0.5 处为 1
+        val normalizedX = x / width
+        val attenuation = 4 * normalizedX * (1 - normalizedX)
+        
+        val y = centerY + rawSine * amplitude * attenuation
+        
+        path.lineTo(x, y)
+        x += step
+    }
+    
+    drawPath(
+        path = path,
+        color = color,
+        style = Stroke(
+            width = strokeWidth,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+    )
+}
+
+/**
+ * Recording status text with animated dots
+ */
+@Composable
+private fun RecordingStatusText(isCancelling: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = 100.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        if (isCancelling) {
+            // Cancel state - show warning with soft coral red
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Cancel,
+                    contentDescription = "Cancel",
+                    tint = Color(0xFFFF8A80),
+                    modifier = Modifier.size(56.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Release to Cancel",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFF8A80)
+                )
+            }
+        } else {
+            // Normal recording state
+            val infiniteTransition = rememberInfiniteTransition(label = "recording")
+            val dotAlpha by infiniteTransition.animateFloat(
+                initialValue = 0.3f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(600, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "dotAlpha"
+            )
+            
+            // Listening indicator
+            Row(
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(
+                        color = Color(0xFF6366F1).copy(alpha = 0.2f),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Mic,
+                    contentDescription = "Listening",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Listening",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
+                repeat(3) {
+                    Text(
+                        text = "●",
+                        fontSize = 16.sp,
+                        color = Color.White.copy(alpha = dotAlpha),
+                        modifier = Modifier.padding(start = 3.dp)
+                    )
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Text(
+                text = "Release to stop • Swipe up to cancel",
+                fontSize = 15.sp,
+                color = Color.White.copy(alpha = 0.85f),
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }

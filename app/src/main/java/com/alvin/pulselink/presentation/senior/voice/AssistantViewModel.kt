@@ -353,6 +353,26 @@ class AssistantViewModel @Inject constructor(
         }
     }
     
+    fun onMicCancelled() {
+        Log.d(TAG, "Recording cancelled by user (swipe up)")
+        
+        // 停止音量监测
+        amplitudeJob?.cancel()
+        amplitudeJob = null
+        
+        // 取消录音
+        audioRecorder.cancelRecording()
+        
+        _uiState.update { 
+            it.copy(
+                isRecording = false,
+                recordingAmplitude = 0f,
+                recordedAudioFile = null,
+                error = null // 取消不显示错误
+            ) 
+        }
+    }
+    
     fun onMicReleased() {
         Log.d(TAG, "Stopping audio recording and processing...")
         

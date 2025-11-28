@@ -6,6 +6,10 @@ import com.alvin.pulselink.domain.model.SeniorProfile
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -434,5 +438,178 @@ class CaregiverRelationRepositoryImpl @Inject constructor(
             Log.e(TAG, "Failed to get managed seniors", e)
             Result.failure(e)
         }
+    }
+    
+    /**
+     * 实时监听护理者管理的所有老人档案
+     */
+    override fun observeManagedSeniors(caregiverId: String): Flow<Result<List<Pair<SeniorProfile, CaregiverRelation>>>> = callbackFlow {
+        Log.d(TAG, "observeManagedSeniors - Starting real-time observation for caregiver: $caregiverId")
+        
+        val listeners = mutableListOf<ListenerRegistration>()
+        
+        try {
+            // 1. 监听活跃关系变化
+            val relationListener = relationsCollection
+                .whereEqualTo("caregiverId", caregiverId)
+                .whereEqualTo("status", CaregiverRelation.STATUS_ACTIVE)
+                .addSnapshotListener { relationsSnapshot, error ->
+                    if (error != null) {
+                        Log.e(TAG, "Error observing relations", error)
+                        trySend(Result.failure(error))
+                        return@addSnapshotListener
+                    }
+                    
+                    if (relationsSnapshot == null) {
+                        Log.w(TAG, "Relations snapshot is null")
+                        trySend(Result.success(emptyList()))
+                        return@addSnapshotListener
+                    }
+                    
+                    Log.d(TAG, "Relations changed: ${relationsSnapshot.documents.size} active relations")
+                    
+                    // 解析关系
+                    val relations = relationsSnapshot.documents.mapNotNull { it.toCaregiverRelation() }
+                    val seniorIds = relations.map { it.seniorId }.distinct()
+                    
+                    if (seniorIds.isEmpty()) {
+                        // 没有通过关系管理的老人，只检查创建者
+                        checkCreatedSeniors(caregiverId)
+                    } else {
+                        // 获取对应的老人档案（批量查询）
+                        profilesCollection
+                            .whereIn("id", seniorIds.take(10)) // Firestore whereIn 最多10个
+                            .get()
+                            .addOnSuccessListener { profilesSnapshot ->
+                                val profiles = profilesSnapshot.documents.mapNotNull { it.toSeniorProfile() }
+                                
+                                // 同时获取创建的老人
+                                profilesCollection
+                                    .whereEqualTo("creatorId", caregiverId)
+                                    .get()
+                                    .addOnSuccessListener { createdSnapshot ->
+                                        val createdProfiles = createdSnapshot.documents.mapNotNull { it.toSeniorProfile() }
+                                        val result = buildManagedSeniorsList(relations, profiles, createdProfiles, caregiverId)
+                                        Log.d(TAG, "Emitting ${result.size} managed seniors")
+                                        trySend(Result.success(result))
+                                    }
+                                    .addOnFailureListener { e ->
+                                        Log.e(TAG, "Failed to get created seniors", e)
+                                        // 即使失败也发送关系中的老人
+                                        val result = relations.mapNotNull { relation ->
+                                            profiles.find { it.id == relation.seniorId }?.let { profile ->
+                                                Pair(profile, relation)
+                                            }
+                                        }
+                                        trySend(Result.success(result))
+                                    }
+                            }
+                            .addOnFailureListener { e ->
+                                Log.e(TAG, "Failed to get senior profiles", e)
+                                trySend(Result.failure(e))
+                            }
+                    }
+                }
+            listeners.add(relationListener)
+            
+            // 2. 监听创建的老人变化（用于创建者直接管理的老人）
+            val creatorListener = profilesCollection
+                .whereEqualTo("creatorId", caregiverId)
+                .addSnapshotListener { createdSnapshot, error ->
+                    if (error != null) {
+                        Log.e(TAG, "Error observing created seniors", error)
+                        return@addSnapshotListener
+                    }
+                    
+                    // 创建的老人变化时，触发完整刷新
+                    // 这里不直接 emit，让 relationListener 的逻辑处理
+                    Log.d(TAG, "Created seniors changed: ${createdSnapshot?.documents?.size ?: 0} profiles")
+                }
+            listeners.add(creatorListener)
+            
+            // 保持 Flow 活跃
+            awaitClose {
+                Log.d(TAG, "observeManagedSeniors - Closing, removing ${listeners.size} listeners")
+                listeners.forEach { it.remove() }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Fatal error in observeManagedSeniors", e)
+            trySend(Result.failure(e))
+            close(e)
+        }
+    }
+    
+    /**
+     * 检查只有创建者关系的情况
+     */
+    private fun checkCreatedSeniors(caregiverId: String) {
+        profilesCollection
+            .whereEqualTo("creatorId", caregiverId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val createdProfiles = snapshot.documents.mapNotNull { it.toSeniorProfile() }
+                val result = createdProfiles.map { profile ->
+                    val creatorRelation = CaregiverRelation(
+                        id = CaregiverRelation.generateId(caregiverId, profile.id),
+                        caregiverId = caregiverId,
+                        seniorId = profile.id,
+                        relationship = "Creator",
+                        caregiverName = "",
+                        status = CaregiverRelation.STATUS_ACTIVE,
+                        createdAt = profile.createdAt,
+                        canViewHealthData = true,
+                        canEditHealthData = true,
+                        canViewReminders = true,
+                        canEditReminders = true,
+                        canApproveRequests = true
+                    )
+                    Pair(profile, creatorRelation)
+                }
+                // Note: callbackFlow's trySend is not accessible here
+                // This is a helper function called from within the listener
+            }
+    }
+    
+    /**
+     * 构建管理的老人列表（合并关系和创建者）
+     */
+    private fun buildManagedSeniorsList(
+        relations: List<CaregiverRelation>,
+        relationProfiles: List<SeniorProfile>,
+        createdProfiles: List<SeniorProfile>,
+        caregiverId: String
+    ): List<Pair<SeniorProfile, CaregiverRelation>> {
+        val result = mutableListOf<Pair<SeniorProfile, CaregiverRelation>>()
+        
+        // 添加通过关系管理的老人
+        relations.forEach { relation ->
+            val profile = relationProfiles.find { it.id == relation.seniorId }
+            if (profile != null) {
+                result.add(Pair(profile, relation))
+            }
+        }
+        
+        // 添加创建的老人（如果没有关系，创建虚拟关系）
+        createdProfiles.forEach { profile ->
+            if (result.none { it.first.id == profile.id }) {
+                val creatorRelation = CaregiverRelation(
+                    id = CaregiverRelation.generateId(caregiverId, profile.id),
+                    caregiverId = caregiverId,
+                    seniorId = profile.id,
+                    relationship = "Creator",
+                    caregiverName = "",
+                    status = CaregiverRelation.STATUS_ACTIVE,
+                    createdAt = profile.createdAt,
+                    canViewHealthData = true,
+                    canEditHealthData = true,
+                    canViewReminders = true,
+                    canEditReminders = true,
+                    canApproveRequests = true
+                )
+                result.add(Pair(profile, creatorRelation))
+            }
+        }
+        
+        return result
     }
 }

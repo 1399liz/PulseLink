@@ -45,49 +45,29 @@ class CareDashboardViewModel @Inject constructor(
 
     init {
         Log.d(TAG, "========== CareDashboardViewModel INITIALIZED ==========")
-        loadDashboard()
+        loadCachedDataFirst()
+        observeManagedSeniors()
     }
 
     /**
-     * 加载仪表盘数据
+     * 先从缓存加载数据（即时显示）
      */
-    fun loadDashboard(forceRefresh: Boolean = false) {
+    private fun loadCachedDataFirst() {
         viewModelScope.launch {
             val currentUserId = authRepository.getCurrentUid()
-            if (currentUserId.isNullOrBlank()) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "未登录") }
-                return@launch
-            }
+            if (currentUserId.isNullOrBlank()) return@launch
             
-            Log.d(TAG, "========== loadDashboard() for caregiver: $currentUserId (forceRefresh: $forceRefresh) ==========")
-            
-            // 检查缓存是否有效
-            if (!forceRefresh && managedSeniorsCache.isCacheValid(currentUserId)) {
-                Log.d(TAG, "Using cached data")
+            // 检查缓存
+            if (managedSeniorsCache.isCacheValid(currentUserId)) {
                 val cachedSeniors = managedSeniorsCache.managedSeniors.value
-                updateUIFromCache(cachedSeniors, currentUserId)
-                return@launch
-            }
-            
-            // 缓存无效或强制刷新，从数据库加载
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            
-            // 1. 获取管理的老人列表
-            getManagedSeniorsUseCase(currentUserId)
-                .onSuccess { managedSeniors ->
-                    Log.d(TAG, "Found ${managedSeniors.size} managed seniors")
+                if (cachedSeniors.isNotEmpty()) {
+                    Log.d(TAG, "Loading ${cachedSeniors.size} seniors from cache immediately")
                     
-                    // 更新缓存
-                    managedSeniorsCache.updateCache(currentUserId, managedSeniors)
-                    
-                    // 2. 为每个老人获取健康摘要并转换为 LovedOne
-                    val healthSummaries = mutableMapOf<String, HealthSummary>()
-                    val lovedOnes = managedSeniors.map { info ->
-                        convertToLovedOne(info, currentUserId, healthSummaries)
+                    // 立即显示缓存数据
+                    val lovedOnes = cachedSeniors.map { info ->
+                        val cachedSummary = managedSeniorsCache.getHealthSummary(info.profile.id)
+                        convertToLovedOneFromCache(info, cachedSummary)
                     }
-                    
-                    // 批量更新健康摘要缓存
-                    managedSeniorsCache.updateHealthSummaries(healthSummaries)
                     
                     _uiState.update {
                         it.copy(
@@ -95,45 +75,159 @@ class CareDashboardViewModel @Inject constructor(
                             goodCount = lovedOnes.count { it.status == HealthStatus.GOOD },
                             attentionCount = lovedOnes.count { it.status == HealthStatus.ATTENTION },
                             urgentCount = lovedOnes.count { it.status == HealthStatus.URGENT },
-                            isLoading = false
+                            isLoading = false // 缓存数据立即显示，不显示加载状态
                         )
                     }
-                    
-                    Log.d(TAG, "Dashboard stats - Good: ${lovedOnes.count { it.status == HealthStatus.GOOD }}, " +
-                            "Attention: ${lovedOnes.count { it.status == HealthStatus.ATTENTION }}, " +
-                            "Urgent: ${lovedOnes.count { it.status == HealthStatus.URGENT }}")
+                    Log.d(TAG, "Cache data displayed immediately, Flow will update in background")
                 }
-                .onFailure { error ->
-                    Log.e(TAG, "Failed to load managed seniors: ${error.message}")
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.message ?: "加载失败"
-                        )
+            } else {
+                Log.d(TAG, "No valid cache, showing loading state")
+                _uiState.update { it.copy(isLoading = true) }
+            }
+        }
+    }
+
+    /**
+     * 实时观察管理的老人数据（使用 Flow）
+     */
+    private fun observeManagedSeniors() {
+        viewModelScope.launch {
+            val currentUserId = authRepository.getCurrentUid()
+            if (currentUserId.isNullOrBlank()) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "未登录") }
+                return@launch
+            }
+            
+            Log.d(TAG, "========== Starting real-time observation for caregiver: $currentUserId ==========")
+            
+            getManagedSeniorsUseCase.observeManagedSeniors(currentUserId)
+                .collect { result ->
+                    result.onSuccess { managedSeniors ->
+                        Log.d(TAG, "Real-time update: ${managedSeniors.size} managed seniors")
+                        
+                        // 更新缓存（保留缓存以支持其他页面）
+                        managedSeniorsCache.updateCache(currentUserId, managedSeniors)
+                        
+                        // 为每个老人获取健康摘要
+                        val healthSummaries = mutableMapOf<String, HealthSummary>()
+                        val lovedOnes = managedSeniors.map { info ->
+                            convertToLovedOne(info, currentUserId, healthSummaries)
+                        }
+                        
+                        // 批量更新健康摘要缓存
+                        managedSeniorsCache.updateHealthSummaries(healthSummaries)
+                        
+                        _uiState.update {
+                            it.copy(
+                                lovedOnes = lovedOnes,
+                                goodCount = lovedOnes.count { it.status == HealthStatus.GOOD },
+                                attentionCount = lovedOnes.count { it.status == HealthStatus.ATTENTION },
+                                urgentCount = lovedOnes.count { it.status == HealthStatus.URGENT },
+                                isLoading = false,
+                                errorMessage = null
+                            )
+                        }
+                        
+                        Log.d(TAG, "Dashboard stats - Good: ${lovedOnes.count { it.status == HealthStatus.GOOD }}, " +
+                                "Attention: ${lovedOnes.count { it.status == HealthStatus.ATTENTION }}, " +
+                                "Urgent: ${lovedOnes.count { it.status == HealthStatus.URGENT }}")
+                    }.onFailure { error ->
+                        Log.e(TAG, "Failed to observe managed seniors: ${error.message}")
+                        // 只有在没有缓存数据时才显示错误
+                        if (_uiState.value.lovedOnes.isEmpty()) {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    errorMessage = error.message ?: "加载失败"
+                                )
+                            }
+                        }
                     }
                 }
         }
     }
     
     /**
-     * 从缓存更新UI
+     * 从缓存快速构建 LovedOne（不查询健康数据）
      */
-    private suspend fun updateUIFromCache(cachedSeniors: List<ManagedSeniorInfo>, currentUserId: String) {
-        val lovedOnes = cachedSeniors.map { info ->
-            val cachedSummary = managedSeniorsCache.getHealthSummary(info.profile.id)
-            convertToLovedOneWithCachedSummary(info, currentUserId, cachedSummary)
+    private fun convertToLovedOneFromCache(
+        info: ManagedSeniorInfo,
+        cachedSummary: HealthSummary?
+    ): LovedOne {
+        val profile = info.profile
+        val relation = info.relation
+        
+        val emoji = AvatarHelper.getAvatarEmoji(profile.avatarType)
+        val relationshipText = when (relation.relationship) {
+            "PRIMARY_CAREGIVER" -> "主要监护人"
+            "CAREGIVER" -> "监护人"
+            "FAMILY" -> "家属"
+            else -> "监护人"
         }
         
-        _uiState.update {
-            it.copy(
-                lovedOnes = lovedOnes,
-                goodCount = lovedOnes.count { it.status == HealthStatus.GOOD },
-                attentionCount = lovedOnes.count { it.status == HealthStatus.ATTENTION },
-                urgentCount = lovedOnes.count { it.status == HealthStatus.URGENT },
-                isLoading = false
+        val healthStatus = if (info.canViewHealthData && cachedSummary != null) {
+            analyzeHealthSummary(cachedSummary)
+        } else {
+            HealthStatusInfo(
+                status = HealthStatus.GOOD,
+                message = if (info.canViewHealthData) "Loading health data..." else "No permission",
+                color = Color.Gray
             )
         }
+        
+        return LovedOne(
+            id = profile.id,
+            name = profile.name,
+            nickname = relation.nickname,
+            relationship = relationshipText,
+            emoji = emoji,
+            status = healthStatus.status,
+            statusMessage = healthStatus.message,
+            statusColor = healthStatus.color,
+            borderColor = healthStatus.color
+        )
     }
+
+    /**
+     * 手动刷新（下拉刷新触发）
+     * 注意：由于使用了 Flow，Firestore 变化会自动推送更新
+     * 这个方法主要用于强制重新查询健康数据
+     */
+    fun loadDashboard(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            Log.d(TAG, "loadDashboard called but Flow is already observing, ignoring")
+            return
+        }
+        
+        viewModelScope.launch {
+            val currentUserId = authRepository.getCurrentUid()
+            if (currentUserId.isNullOrBlank()) return@launch
+            
+            Log.d(TAG, "Manual refresh triggered - will update health data")
+            
+            // Flow 会自动处理关系数据
+            // 这里只需要强制刷新健康摘要
+            val cachedSeniors = managedSeniorsCache.managedSeniors.value
+            if (cachedSeniors.isNotEmpty()) {
+                val healthSummaries = mutableMapOf<String, HealthSummary>()
+                val lovedOnes = cachedSeniors.map { info ->
+                    convertToLovedOne(info, currentUserId, healthSummaries)
+                }
+                managedSeniorsCache.updateHealthSummaries(healthSummaries)
+                
+                _uiState.update {
+                    it.copy(
+                        lovedOnes = lovedOnes,
+                        goodCount = lovedOnes.count { it.status == HealthStatus.GOOD },
+                        attentionCount = lovedOnes.count { it.status == HealthStatus.ATTENTION },
+                        urgentCount = lovedOnes.count { it.status == HealthStatus.URGENT }
+                    )
+                }
+            }
+        }
+    }
+    
+
 
     /**
      * 将 ManagedSeniorInfo 转换为 LovedOne（从数据库获取健康数据）
@@ -197,59 +291,7 @@ class CareDashboardViewModel @Inject constructor(
         )
     }
     
-    /**
-     * 将 ManagedSeniorInfo 转换为 LovedOne（使用缓存的健康数据）
-     */
-    private suspend fun convertToLovedOneWithCachedSummary(
-        info: ManagedSeniorInfo,
-        currentUserId: String,
-        cachedSummary: HealthSummary?
-    ): LovedOne {
-        val profile = info.profile
-        val relation = info.relation
-        
-        // 获取头像 emoji
-        val emoji = AvatarHelper.getAvatarEmoji(profile.avatarType)
-        
-        // 获取关系类型
-        val relationshipText = when (relation.relationship) {
-            "PRIMARY_CAREGIVER" -> "主要监护人"
-            "CAREGIVER" -> "监护人"
-            "FAMILY" -> "家属"
-            else -> "监护人"
-        }
-        
-        // 获取健康状态
-        val healthStatus = if (info.canViewHealthData) {
-            if (cachedSummary != null) {
-                analyzeHealthSummary(cachedSummary)
-            } else {
-                // 缓存没有，重新获取
-                getHealthStatusForSenior(profile.id, currentUserId).also {
-                    // 这里我们只有HealthStatusInfo，无法更新缓存的HealthSummary
-                    // 实际使用中，缓存应该总是有效的
-                }
-            }
-        } else {
-            HealthStatusInfo(
-                status = HealthStatus.GOOD,
-                message = "No permission to view health data",
-                color = Color.Gray
-            )
-        }
-        
-        return LovedOne(
-            id = profile.id,
-            name = profile.name,
-            nickname = relation.nickname,
-            relationship = relationshipText,
-            emoji = emoji,
-            status = healthStatus.status,
-            statusMessage = healthStatus.message,
-            statusColor = healthStatus.color,
-            borderColor = healthStatus.color
-        )
-    }
+
 
     /**
      * 获取老人的健康状态
