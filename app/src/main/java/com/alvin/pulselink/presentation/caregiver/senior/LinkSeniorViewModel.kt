@@ -1,18 +1,22 @@
 package com.alvin.pulselink.presentation.caregiver.senior
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alvin.pulselink.core.constants.AuthConstants
-import com.alvin.pulselink.domain.model.LinkRequest
-import com.alvin.pulselink.domain.model.Senior
+import com.alvin.pulselink.presentation.common.base.BaseViewModel
+import com.alvin.pulselink.domain.model.CaregiverRelation
+import com.alvin.pulselink.domain.model.SeniorProfile
 import com.alvin.pulselink.domain.repository.AuthRepository
-import com.alvin.pulselink.domain.repository.LinkRequestRepository
-import com.alvin.pulselink.domain.repository.SeniorRepository
+import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
+import com.alvin.pulselink.domain.repository.SeniorProfileRepository
+import com.alvin.pulselink.presentation.common.state.ErrorDialogState
+import com.alvin.pulselink.util.RelationshipHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -22,13 +26,17 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class LinkSeniorViewModel @Inject constructor(
-    private val seniorRepository: SeniorRepository,
-    private val linkRequestRepository: LinkRequestRepository,
+    private val seniorProfileRepository: SeniorProfileRepository,
+    private val caregiverRelationRepository: CaregiverRelationRepository,
     private val authRepository: AuthRepository
-) : ViewModel() {
+) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(LinkSeniorUiState())
     val uiState: StateFlow<LinkSeniorUiState> = _uiState.asStateFlow()
+    
+    // StateFlow for error dialogs (persists across config changes)
+    private val _errorDialog = MutableStateFlow<ErrorDialogState?>(null)
+    val errorDialogState: StateFlow<ErrorDialogState?> = _errorDialog.asStateFlow()
 
     init {
         loadLinkedSeniors()
@@ -42,25 +50,33 @@ class LinkSeniorViewModel @Inject constructor(
             Log.d("LinkSeniorVM", "Loading linked seniors for caregiver: $caregiverId")
             
             try {
-                // Only get approved linked seniors (no pending)
-                val activeSeniorsResult = seniorRepository.getSeniorsByCaregiver(caregiverId)
+                // 获取活跃的关系
+                val relationsResult = caregiverRelationRepository.getActiveRelationsByCaregiver(caregiverId)
                 
-                if (activeSeniorsResult.isSuccess) {
-                    val activeSeniors = activeSeniorsResult.getOrNull() ?: emptyList()
+                if (relationsResult.isSuccess) {
+                    val relations = relationsResult.getOrNull() ?: emptyList()
                     
-                    Log.d("LinkSeniorVM", "Active linked seniors: ${activeSeniors.size}")
+                    Log.d("LinkSeniorVM", "Active relations: ${relations.size}")
                     
-                    // Filter only linked ones (not created by current user)
-                    val linkedOnly = activeSeniors.filter { it.creatorId != caregiverId }
+                    // 获取对应的老人档案（排除自己创建的）
+                    val linkedSeniors = mutableListOf<SeniorProfile>()
+                    for (relation in relations) {
+                        val profileResult = seniorProfileRepository.getProfileById(relation.seniorId)
+                        profileResult.onSuccess { profile ->
+                            if (profile.creatorId != caregiverId) {
+                                linkedSeniors.add(profile)
+                            }
+                        }
+                    }
                     
-                    Log.d("LinkSeniorVM", "Linked seniors (excluding created): ${linkedOnly.size}")
+                    Log.d("LinkSeniorVM", "Linked seniors (excluding created): ${linkedSeniors.size}")
                     
                     _uiState.update { it.copy(
-                        linkedSeniors = linkedOnly,
+                        linkedSeniors = linkedSeniors,
                         isLoadingList = false
                     ) }
                 } else {
-                    val error = activeSeniorsResult.exceptionOrNull()
+                    val error = relationsResult.exceptionOrNull()
                     Log.e("LinkSeniorVM", "Failed to load linked seniors: ${error?.message}", error)
                     _uiState.update { it.copy(
                         isLoadingList = false,
@@ -85,43 +101,43 @@ class LinkSeniorViewModel @Inject constructor(
             Log.d("LinkSeniorVM", "Loading link history for requester: $caregiverId")
             
             try {
-                // Get all requests by this user (pending, approved, rejected)
-                val requestsResult = linkRequestRepository.getRequestsByRequester(caregiverId)
+                // 获取所有关系（包括 pending）
+                val relationsResult = caregiverRelationRepository.getRelationsByCaregiver(caregiverId)
                 
-                if (requestsResult.isSuccess) {
-                    val requests = requestsResult.getOrNull() ?: emptyList()
-                    Log.d("LinkSeniorVM", "Found ${requests.size} link requests in history")
+                if (relationsResult.isSuccess) {
+                    val relations = relationsResult.getOrNull() ?: emptyList()
+                    Log.d("LinkSeniorVM", "Found ${relations.size} relations in history")
                     
-                    // Enrich with senior info
-                    val historyItems = requests.map { request ->
+                    // 丰富老人信息
+                    val historyItems = relations.map { relation ->
                         var seniorName = ""
                         var avatarType = ""
                         
-                        seniorRepository.getSeniorById(request.seniorId)
-                            .onSuccess { senior ->
-                                seniorName = senior.name
-                                avatarType = senior.avatarType
+                        seniorProfileRepository.getProfileById(relation.seniorId)
+                            .onSuccess { profile ->
+                                seniorName = profile.name
+                                avatarType = profile.avatarType
                             }
                             .onFailure { error ->
-                                Log.e("LinkSeniorVM", "Failed to load senior ${request.seniorId}: ${error.message}")
+                                Log.e("LinkSeniorVM", "Failed to load senior ${relation.seniorId}: ${error.message}")
                             }
                         
                         LinkHistoryItem(
-                            request = request,
+                            relation = relation,
                             seniorName = seniorName,
                             seniorAvatarType = avatarType
                         )
                     }
                     
-                    // Sort by created time (newest first)
-                    val sortedHistory = historyItems.sortedByDescending { it.request.createdAt }
+                    // 按创建时间排序（最新在前）
+                    val sortedHistory = historyItems.sortedByDescending { it.relation.createdAt }
                     
                     _uiState.update { it.copy(
                         linkHistory = sortedHistory,
                         isLoadingHistory = false
                     ) }
                 } else {
-                    val error = requestsResult.exceptionOrNull()
+                    val error = relationsResult.exceptionOrNull()
                     Log.e("LinkSeniorVM", "Failed to load link history: ${error?.message}", error)
                     _uiState.update { it.copy(
                         isLoadingHistory = false,
@@ -144,6 +160,18 @@ class LinkSeniorViewModel @Inject constructor(
             seniorIdError = null,
             errorMessage = null
         ) }
+    }
+    
+    fun onSeniorIdChangedAndSearch(id: String) {
+        _uiState.update { it.copy(
+            seniorId = id.uppercase().trim(),
+            seniorIdError = null,
+            errorMessage = null
+        ) }
+        // Auto search after setting ID (for QR code scanning)
+        if (id.trim().isNotEmpty() && id.trim().matches(AuthConstants.SNR_ID_REGEX)) {
+            searchSenior()
+        }
     }
 
     fun onRelationshipChanged(relationship: String) {
@@ -189,11 +217,12 @@ class LinkSeniorViewModel @Inject constructor(
             
             val caregiverId = authRepository.getCurrentUid() ?: ""
             
-            // Search for senior account
-            seniorRepository.getSeniorById(seniorId)
-                .onSuccess { senior ->
-                    // Check if already linked
-                    if (senior.caregiverIds.contains(caregiverId)) {
+            // 搜索老人档案
+            seniorProfileRepository.getProfileById(seniorId)
+                .onSuccess { profile ->
+                    // 检查是否已绑定
+                    val existingRelation = caregiverRelationRepository.getRelation(caregiverId, seniorId).getOrNull()
+                    if (existingRelation != null && existingRelation.status == "active") {
                         _uiState.update { it.copy(
                             isSearching = false,
                             errorMessage = "This senior is already linked to your account"
@@ -201,10 +230,10 @@ class LinkSeniorViewModel @Inject constructor(
                         return@launch
                     }
                     
-                    // Found - show verification screen
+                    // 找到 - 显示验证界面
                     _uiState.update { it.copy(
                         isSearching = false,
-                        foundSenior = senior
+                        foundSenior = profile
                     ) }
                 }
                 .onFailure { error ->
@@ -217,7 +246,7 @@ class LinkSeniorViewModel @Inject constructor(
     }
 
     fun sendLinkRequest() {
-        val senior = _uiState.value.foundSenior ?: return
+        val profile = _uiState.value.foundSenior ?: return
         val relationship = _uiState.value.relationship
         val nickname = _uiState.value.nickname
         val caregiverName = _uiState.value.caregiverName
@@ -242,33 +271,51 @@ class LinkSeniorViewModel @Inject constructor(
             
             val caregiverId = authRepository.getCurrentUid() ?: ""
             
-            // 创建链接请求到独立的 linkRequests collection
-            val linkRequest = LinkRequest(
-                seniorId = senior.id,
-                requesterId = caregiverId,
-                creatorId = senior.creatorId,
+            // 如果nickname为空，使用默认值
+            val finalNickname = nickname.ifBlank {
+                RelationshipHelper.getDefaultAddressTitle(relationship, profile.gender)
+            }
+            
+            // 创建关系请求
+            val relation = CaregiverRelation(
+                id = CaregiverRelation.generateId(caregiverId, profile.id),
+                caregiverId = caregiverId,
+                seniorId = profile.id,
+                status = "pending",
                 relationship = relationship,
-                nickname = nickname,
+                nickname = finalNickname,  // 使用finalNickname确保始终有值
+                caregiverName = _uiState.value.caregiverName,  // 护理者的真实姓名
                 message = _uiState.value.message,
-                status = "pending"
+                canViewHealthData = true,
+                canEditHealthData = false,
+                canViewReminders = true,
+                canEditReminders = false,
+                canApproveRequests = false,
+                createdAt = System.currentTimeMillis()
             )
             
-            Log.d("LinkSeniorVM", "Creating link request for senior: ${senior.id}")
+            Log.d("LinkSeniorVM", "Creating link request for senior: ${profile.id}")
             
-            linkRequestRepository.createLinkRequest(linkRequest)
+            caregiverRelationRepository.createRelation(relation)
                 .onSuccess {
                     Log.d("LinkSeniorVM", "Link request created successfully")
                     _uiState.update { it.copy(
                         isLinking = false,
                         isSuccess = true
                     ) }
+                    
+                    // Send success Snackbar (使用新的BaseViewModel方法)
+                    showSuccess("Link request sent successfully! Waiting for senior approval.")
                 }
                 .onFailure { error ->
                     Log.e("LinkSeniorVM", "Failed to create link request: ${error.message}", error)
-                    _uiState.update { it.copy(
-                        isLinking = false,
-                        errorMessage = error.message ?: "Failed to send link request"
-                    ) }
+                    _uiState.update { it.copy(isLinking = false) }
+                    
+                    // Show error dialog via StateFlow
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Link Request Failed",
+                        message = error.message ?: "Failed to send link request. Please try again."
+                    )
                 }
         }
     }
@@ -310,5 +357,12 @@ class LinkSeniorViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+    
+    /**
+     * 关闭错误对话框
+     */
+    fun dismissErrorDialog() {
+        _errorDialog.value = null
     }
 }

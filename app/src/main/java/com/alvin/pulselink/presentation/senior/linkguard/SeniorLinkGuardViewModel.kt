@@ -1,14 +1,12 @@
 package com.alvin.pulselink.presentation.senior.linkguard
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.alvin.pulselink.domain.model.CaregiverPermissions
-import com.alvin.pulselink.domain.model.CaregiverRelationship
-import com.alvin.pulselink.domain.model.LinkRequest
+import com.alvin.pulselink.domain.model.CaregiverRelation
 import com.alvin.pulselink.domain.repository.AuthRepository
-import com.alvin.pulselink.domain.repository.LinkRequestRepository
-import com.alvin.pulselink.domain.repository.SeniorRepository
+import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
+import com.alvin.pulselink.presentation.common.base.BaseViewModel
+import com.alvin.pulselink.presentation.common.state.ErrorDialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,19 +25,26 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class SeniorLinkGuardViewModel @Inject constructor(
-    private val linkRequestRepository: LinkRequestRepository,
-    private val seniorRepository: SeniorRepository,
+    private val caregiverRelationRepository: CaregiverRelationRepository,
     private val authRepository: AuthRepository
-) : ViewModel() {
+) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(SeniorLinkGuardUiState())
     val uiState: StateFlow<SeniorLinkGuardUiState> = _uiState.asStateFlow()
+    
+    // StateFlow for error dialog (must be confirmed by user)
+    private val _errorDialog = MutableStateFlow<ErrorDialogState?>(null)
+    val errorDialog: StateFlow<ErrorDialogState?> = _errorDialog.asStateFlow()
 
     private val TAG = "SeniorLinkGuardVM"
+    
+    fun dismissErrorDialog() {
+        _errorDialog.value = null
+    }
 
     init {
         loadPendingRequests()
-        loadBoundCaregivers() // ⭐ 加载已绑定的 caregivers
+        loadBoundCaregivers()
     }
 
     /**
@@ -57,7 +62,7 @@ class SeniorLinkGuardViewModel @Inject constructor(
     }
 
     /**
-     * 加载已绑定的 Caregivers（包含审批信息）
+     * 加载已绑定的 Caregivers
      */
     fun loadBoundCaregivers() {
         viewModelScope.launch {
@@ -67,21 +72,23 @@ class SeniorLinkGuardViewModel @Inject constructor(
 
                 Log.d(TAG, "Loading bound caregivers for senior: $seniorId")
 
-                seniorRepository.getSeniorById(seniorId)
-                    .onSuccess { senior ->
-                        // 过滤出已激活的 caregivers
-                        val boundCaregivers = senior.caregiverRelationships
-                            .filter { it.value.status == "active" }
-                            .map { (caregiverId, relationship) ->
-                                BoundCaregiver(
-                                    caregiverId = caregiverId,
-                                    relationship = relationship.relationship,
-                                    nickname = relationship.nickname,
-                                    linkedAt = relationship.linkedAt,
-                                    approvedBy = relationship.approvedBy,
-                                    permissions = relationship.permissions
-                                )
-                            }
+                caregiverRelationRepository.getActiveRelationsBySenior(seniorId)
+                    .onSuccess { relations ->
+                        val boundCaregivers = relations.map { relation ->
+                            BoundCaregiver(
+                                caregiverId = relation.caregiverId,
+                                caregiverName = relation.caregiverName,
+                                relationship = relation.relationship,
+                                nickname = relation.nickname,
+                                linkedAt = relation.createdAt,
+                                approvedBy = relation.approvedBy ?: "",
+                                canViewHealthData = relation.canViewHealthData,
+                                canEditHealthData = relation.canEditHealthData,
+                                canViewReminders = relation.canViewReminders,
+                                canEditReminders = relation.canEditReminders,
+                                canApproveRequests = relation.canApproveRequests
+                            )
+                        }
                         
                         Log.d(TAG, "Loaded ${boundCaregivers.size} bound caregivers")
                         _uiState.update { it.copy(boundCaregivers = boundCaregivers) }
@@ -103,7 +110,6 @@ class SeniorLinkGuardViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             try {
-                // 获取当前老人的 seniorId
                 val currentUser = authRepository.getCurrentUser()
                 val seniorId = currentUser?.id ?: run {
                     _uiState.update {
@@ -117,15 +123,12 @@ class SeniorLinkGuardViewModel @Inject constructor(
 
                 Log.d(TAG, "Loading pending requests for senior: $seniorId")
 
-                // 获取该老人的所有待处理链接请求
-                linkRequestRepository.getRequestsBySenior(seniorId)
-                    .onSuccess { requests ->
-                        // 过滤出状态为 pending 的请求
-                        val pendingRequests = requests.filter { it.status == "pending" }
-                        Log.d(TAG, "Loaded ${pendingRequests.size} pending requests")
+                caregiverRelationRepository.getPendingRelationsBySenior(seniorId)
+                    .onSuccess { pendingRelations ->
+                        Log.d(TAG, "Loaded ${pendingRelations.size} pending requests")
                         _uiState.update {
                             it.copy(
-                                pendingRequests = pendingRequests,
+                                pendingRequests = pendingRelations,
                                 isLoading = false
                             )
                         }
@@ -154,23 +157,11 @@ class SeniorLinkGuardViewModel @Inject constructor(
     /**
      * 批准链接请求
      */
-    fun approveRequest(request: LinkRequest) {
+    fun approveRequest(relation: CaregiverRelation) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessing = true, errorMessage = null) }
 
             try {
-                val currentUser = authRepository.getCurrentUser()
-                val seniorId = currentUser?.id ?: run {
-                    _uiState.update {
-                        it.copy(
-                            isProcessing = false,
-                            errorMessage = "无法获取用户信息"
-                        )
-                    }
-                    return@launch
-                }
-                
-                // ⭐ 获取 Firebase Auth UID（用于 Firestore 规则验证）
                 val currentAuthUid = authRepository.getCurrentUid() ?: run {
                     _uiState.update {
                         it.copy(
@@ -181,90 +172,91 @@ class SeniorLinkGuardViewModel @Inject constructor(
                     return@launch
                 }
 
-                Log.d(TAG, "Approving request: ${request.id} by seniorId: $seniorId, authUid: $currentAuthUid")
+                Log.d(TAG, "Approving request: ${relation.id} by authUid: $currentAuthUid")
 
-                // 1. 获取老人信息
-                val senior = seniorRepository.getSeniorById(seniorId).getOrNull()
-                if (senior == null) {
-                    _uiState.update {
-                        it.copy(
-                            isProcessing = false,
-                            errorMessage = "无法获取老人信息"
+                caregiverRelationRepository.approveRelation(relation.id, currentAuthUid)
+                    .onSuccess {
+                        Log.d(TAG, "Request approved successfully")
+                        _uiState.update { it.copy(isProcessing = false) }
+                        showHeroSuccess("Link request approved")
+                        loadPendingRequests()
+                        loadBoundCaregivers()
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "Failed to approve request", error)
+                        _uiState.update { it.copy(isProcessing = false) }
+                        _errorDialog.value = ErrorDialogState(
+                            title = "Approval Failed",
+                            message = error.message ?: "Unable to approve the link request. Please try again."
                         )
                     }
+            } catch (e: Exception) {
+                Log.e(TAG, "Unexpected error in approveRequest", e)
+                _uiState.update { it.copy(isProcessing = false) }
+                _errorDialog.value = ErrorDialogState(
+                    title = "Error",
+                    message = e.message ?: "An unexpected error occurred"
+                )
+            }
+        }
+    }
+
+    /**
+     * 更新护理者权限
+     */
+    fun updatePermissions(
+        caregiverId: String,
+        canViewHealthData: Boolean,
+        canEditHealthData: Boolean,
+        canViewReminders: Boolean,
+        canEditReminders: Boolean,
+        canApproveRequests: Boolean
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessing = true, errorMessage = null) }
+
+            try {
+                val currentUser = authRepository.getCurrentUser()
+                val seniorId = currentUser?.id ?: run {
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Error",
+                        message = "Unable to get user information"
+                    )
                     return@launch
                 }
 
-                // 2. 批准请求（更新老人的 caregiverIds 和 caregiverRelationships）
-                val updatedCaregiverIds = senior.caregiverIds.toMutableList().apply {
-                    if (!contains(request.requesterId)) {
-                        add(request.requesterId)
-                    }
-                }
+                Log.d(TAG, "Updating permissions for caregiver: $caregiverId")
 
-                val updatedRelationships = senior.caregiverRelationships.toMutableMap()
-                updatedRelationships[request.requesterId] = CaregiverRelationship(
-                    relationship = request.relationship,
-                    nickname = request.nickname,
-                    linkedAt = System.currentTimeMillis(),
-                    status = "active",
-                    message = request.message,
-                    approvedBy = currentAuthUid, // ⭐ 使用 Firebase Auth UID
-                    permissions = CaregiverPermissions() // ⭐ 默认权限
-                )
-
-                val updatedSenior = senior.copy(
-                    caregiverIds = updatedCaregiverIds,
-                    caregiverRelationships = updatedRelationships
-                )
-
-                seniorRepository.updateSenior(updatedSenior)
-                    .onSuccess {
-                        Log.d(TAG, "Senior updated successfully")
-                        
-                        // 3. 更新 LinkRequest 状态为已批准
-                        linkRequestRepository.updateRequestStatus(
-                            requestId = request.id,
-                            status = "approved",
-                            approvedBy = currentAuthUid, // ⭐ 使用 Firebase Auth UID
-                            approvedAt = System.currentTimeMillis() // ⭐ 记录时间
-                        ).onSuccess {
-                            Log.d(TAG, "Request approved successfully")
-                            _uiState.update {
-                                it.copy(
-                                    isProcessing = false,
-                                    successMessage = "已批准绑定申请"
-                                )
-                            }
-                            // 重新加载请求列表
-                            loadPendingRequests()
-                        }.onFailure { error ->
-                            Log.e(TAG, "Failed to update request status", error)
-                            _uiState.update {
-                                it.copy(
-                                    isProcessing = false,
-                                    errorMessage = "更新请求状态失败: ${error.message}"
-                                )
-                            }
-                        }
-                    }
-                    .onFailure { error ->
-                        Log.e(TAG, "Failed to update senior", error)
-                        _uiState.update {
-                            it.copy(
-                                isProcessing = false,
-                                errorMessage = "更新失败: ${error.message}"
-                            )
-                        }
-                    }
-            } catch (e: Exception) {
-                Log.e(TAG, "Unexpected error", e)
-                _uiState.update {
-                    it.copy(
-                        isProcessing = false,
-                        errorMessage = "发生错误: ${e.message}"
+                val relationId = CaregiverRelation.generateId(caregiverId, seniorId)
+                
+                caregiverRelationRepository.updatePermissions(
+                    relationId = relationId,
+                    canViewHealthData = canViewHealthData,
+                    canEditHealthData = canEditHealthData,
+                    canViewReminders = canViewReminders,
+                    canEditReminders = canEditReminders,
+                    canApproveRequests = canApproveRequests
+                ).onSuccess {
+                    Log.d(TAG, "Permissions updated successfully")
+                    _uiState.update { it.copy(isProcessing = false) }
+                    showHeroSuccess("Permissions updated")
+                    loadBoundCaregivers()
+                }.onFailure { error ->
+                    Log.e(TAG, "Failed to update permissions", error)
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Update Failed",
+                        message = error.message ?: "Unable to update permissions. Please try again."
                     )
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error updating permissions", e)
+                _uiState.update { it.copy(isProcessing = false) }
+                _errorDialog.value = ErrorDialogState(
+                    title = "Error",
+                    message = e.message ?: "An unexpected error occurred"
+                )
             }
         }
     }
@@ -272,58 +264,45 @@ class SeniorLinkGuardViewModel @Inject constructor(
     /**
      * 拒绝链接请求
      */
-    fun rejectRequest(request: LinkRequest) {
+    fun rejectRequest(relation: CaregiverRelation) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessing = true, errorMessage = null) }
+            _uiState.update { it.copy(isProcessing = true) }
 
             try {
-                // ⭐ 获取 Firebase Auth UID（用于 Firestore 规则验证）
                 val currentAuthUid = authRepository.getCurrentUid() ?: run {
-                    _uiState.update {
-                        it.copy(
-                            isProcessing = false,
-                            errorMessage = "无法获取认证信息"
-                        )
-                    }
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Error",
+                        message = "Unable to get authentication information"
+                    )
                     return@launch
                 }
 
-                Log.d(TAG, "Rejecting request: ${request.id} by authUid: $currentAuthUid")
+                Log.d(TAG, "Rejecting request: ${relation.id} by authUid: $currentAuthUid")
 
-                // 更新 LinkRequest 状态为已拒绝
-                linkRequestRepository.updateRequestStatus(
-                    requestId = request.id,
-                    status = "rejected",
-                    rejectedBy = currentAuthUid, // ⭐ 使用 Firebase Auth UID
-                    rejectedAt = System.currentTimeMillis() // ⭐ 记录时间
-                ).onSuccess {
-                    Log.d(TAG, "Request rejected successfully")
-                    _uiState.update {
-                        it.copy(
-                            isProcessing = false,
-                            successMessage = "已拒绝绑定申请"
+                caregiverRelationRepository.rejectRelation(relation.id, currentAuthUid)
+                    .onSuccess {
+                        Log.d(TAG, "Request rejected successfully")
+                        _uiState.update { it.copy(isProcessing = false) }
+                        showHeroSuccess("Link request rejected")
+                        loadPendingRequests()
+                        loadBoundCaregivers()
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "Failed to reject request", error)
+                        _uiState.update { it.copy(isProcessing = false) }
+                        _errorDialog.value = ErrorDialogState(
+                            title = "Rejection Failed",
+                            message = error.message ?: "Unable to reject the link request. Please try again."
                         )
                     }
-                    // 重新加载请求列表
-                    loadPendingRequests()
-                    loadBoundCaregivers() // ⭐ 重新加载已绑定列表
-                }.onFailure { error ->
-                    Log.e(TAG, "Failed to reject request", error)
-                    _uiState.update {
-                        it.copy(
-                            isProcessing = false,
-                            errorMessage = "拒绝失败: ${error.message}"
-                        )
-                    }
-                }
             } catch (e: Exception) {
-                Log.e(TAG, "Unexpected error", e)
-                _uiState.update {
-                    it.copy(
-                        isProcessing = false,
-                        errorMessage = "发生错误: ${e.message}"
-                    )
-                }
+                Log.e(TAG, "Unexpected error in rejectRequest", e)
+                _uiState.update { it.copy(isProcessing = false) }
+                _errorDialog.value = ErrorDialogState(
+                    title = "Error",
+                    message = e.message ?: "An unexpected error occurred"
+                )
             }
         }
     }
@@ -333,8 +312,8 @@ class SeniorLinkGuardViewModel @Inject constructor(
  * 老人端 LinkGuard UI 状态
  */
 data class SeniorLinkGuardUiState(
-    val pendingRequests: List<LinkRequest> = emptyList(),
-    val boundCaregivers: List<BoundCaregiver> = emptyList(), // ⭐ 已绑定的 caregivers
+    val pendingRequests: List<CaregiverRelation> = emptyList(),
+    val boundCaregivers: List<BoundCaregiver> = emptyList(),
     val isLoading: Boolean = false,
     val isProcessing: Boolean = false,
     val errorMessage: String? = null,
@@ -346,9 +325,14 @@ data class SeniorLinkGuardUiState(
  */
 data class BoundCaregiver(
     val caregiverId: String,
+    val caregiverName: String,          // 护理者的真实姓名
     val relationship: String,
     val nickname: String,
     val linkedAt: Long,
-    val approvedBy: String, // ⭐ 审批人 UID
-    val permissions: CaregiverPermissions
+    val approvedBy: String,
+    val canViewHealthData: Boolean,
+    val canEditHealthData: Boolean,
+    val canViewReminders: Boolean,
+    val canEditReminders: Boolean,
+    val canApproveRequests: Boolean
 )

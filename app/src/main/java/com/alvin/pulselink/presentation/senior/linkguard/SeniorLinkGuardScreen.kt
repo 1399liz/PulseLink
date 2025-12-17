@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -19,7 +21,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.alvin.pulselink.domain.model.LinkRequest
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alvin.pulselink.domain.model.CaregiverRelation
+import com.alvin.pulselink.presentation.common.components.PulseLinkScaffold
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -37,26 +41,64 @@ fun SeniorLinkGuardScreen(
     onBackClick: () -> Unit,
     viewModel: SeniorLinkGuardViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
-    // 显示成功消息
-    LaunchedEffect(uiState.successMessage) {
-        uiState.successMessage?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearSuccessMessage()
-        }
-    }
+    // Error dialog state (StateFlow - must be confirmed)
+    val errorDialogState by viewModel.errorDialog.collectAsStateWithLifecycle()
     
-    // 显示错误消息
-    LaunchedEffect(uiState.errorMessage) {
-        uiState.errorMessage?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearErrorMessage()
-        }
+    // Show error dialog for seniors (clear, must confirm)
+    errorDialogState?.let { errorState ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissErrorDialog() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Error,
+                    contentDescription = null,
+                    tint = Color(0xFFEF4444),
+                    modifier = Modifier.size(64.dp)  // 老人端图标更大
+                )
+            },
+            title = {
+                Text(
+                    text = errorState.title,
+                    fontSize = 24.sp,  // 老人端字体更大
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Text(
+                    text = errorState.message,
+                    fontSize = 18.sp,  // 老人端字体更大
+                    lineHeight = 26.sp,
+                    textAlign = TextAlign.Center
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.dismissErrorDialog() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),  // 老人端按钮更高
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF448AFF)
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        "OK",
+                        fontSize = 18.sp,  // 老人端字体更大
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp)
+        )
     }
 
-    Scaffold(
+    PulseLinkScaffold(
+        uiEventFlow = viewModel.uiEvent,
         topBar = {
             TopAppBar(
                 title = { 
@@ -89,8 +131,7 @@ fun SeniorLinkGuardScreen(
                     navigationIconContentColor = Color.White
                 )
             )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -161,7 +202,18 @@ fun SeniorLinkGuardScreen(
                                 EmptyBoundCaregiversState(Modifier.align(Alignment.Center))
                             } else {
                                 BoundCaregiversList(
-                                    caregivers = uiState.boundCaregivers
+                                    caregivers = uiState.boundCaregivers,
+                                    isProcessing = uiState.isProcessing,
+                                    onEditPermissions = { caregiver, canViewHealthData, canEditHealthData, canViewReminders, canEditReminders, canApproveRequests ->
+                                        viewModel.updatePermissions(
+                                            caregiverId = caregiver.caregiverId,
+                                            canViewHealthData = canViewHealthData,
+                                            canEditHealthData = canEditHealthData,
+                                            canViewReminders = canViewReminders,
+                                            canEditReminders = canEditReminders,
+                                            canApproveRequests = canApproveRequests
+                                        )
+                                    }
                                 )
                             }
                         }
@@ -253,10 +305,10 @@ private fun EmptyBoundCaregiversState(modifier: Modifier = Modifier) {
 
 @Composable
 private fun LinkRequestsList(
-    requests: List<LinkRequest>,
+    requests: List<CaregiverRelation>,
     isProcessing: Boolean,
-    onApprove: (LinkRequest) -> Unit,
-    onReject: (LinkRequest) -> Unit
+    onApprove: (CaregiverRelation) -> Unit,
+    onReject: (CaregiverRelation) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -280,7 +332,7 @@ private fun LinkRequestsList(
 
 @Composable
 private fun LinkRequestCard(
-    request: LinkRequest,
+    request: CaregiverRelation,
     isProcessing: Boolean,
     onApprove: () -> Unit,
     onReject: () -> Unit
@@ -312,7 +364,7 @@ private fun LinkRequestCard(
                         color = Color(0xFF2C3E50)
                     )
                     Text(
-                        text = "Nickname: ${request.nickname}",
+                        text = "From: ${request.caregiverName}",
                         fontSize = 14.sp,
                         color = Color(0xFF64748B)
                     )
@@ -524,15 +576,57 @@ private fun EmptyStateView(
  */
 @Composable
 private fun BoundCaregiversList(
-    caregivers: List<BoundCaregiver>
+    caregivers: List<BoundCaregiver>,
+    isProcessing: Boolean,
+    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // 说明卡片
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(Color(0xFFF0F9FF))
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = Color(0xFF448AFF),
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Manage Permissions",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2C3E50)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "You can customize access permissions for each caregiver. Click the Edit button to modify their permissions.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF64748B),
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+            }
+        }
+        
         items(caregivers) { caregiver ->
-            BoundCaregiverCard(caregiver = caregiver)
+            BoundCaregiverCard(
+                caregiver = caregiver,
+                isProcessing = isProcessing,
+                onEditPermissions = onEditPermissions
+            )
         }
         
         item {
@@ -546,9 +640,12 @@ private fun BoundCaregiversList(
  */
 @Composable
 private fun BoundCaregiverCard(
-    caregiver: BoundCaregiver
+    caregiver: BoundCaregiver,
+    isProcessing: Boolean,
+    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+    var showEditDialog by remember { mutableStateOf(false) }
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -569,7 +666,8 @@ private fun BoundCaregiverCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     // 头像
                     Box(
@@ -589,9 +687,10 @@ private fun BoundCaregiverCard(
                         )
                     }
                     
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
+                        // 显示caregiver的真实姓名
                         Text(
-                            text = if (caregiver.nickname.isNotBlank()) caregiver.nickname else "Caregiver",
+                            text = if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2C3E50)
@@ -604,28 +703,16 @@ private fun BoundCaregiverCard(
                     }
                 }
                 
-                // 激活状态徽章
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF10B981).copy(alpha = 0.1f)
+                // 编辑按钮
+                IconButton(
+                    onClick = { showEditDialog = true },
+                    enabled = !isProcessing
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(Color(0xFF10B981), shape = RoundedCornerShape(4.dp))
-                        )
-                        Text(
-                            text = "Active",
-                            fontSize = 12.sp,
-                            color = Color(0xFF10B981),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit Permissions",
+                        tint = Color(0xFF448AFF)
+                    )
                 }
             }
             
@@ -666,7 +753,7 @@ private fun BoundCaregiverCard(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Permission settings
+            // Permission settings - ⭐ 支持滚动
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Permissions",
@@ -681,17 +768,33 @@ private fun BoundCaregiverCard(
                     colors = CardDefaults.cardColors(Color(0xFFF8F9FA))
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .heightIn(max = 200.dp), // ⭐ 限制最大高度
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        PermissionItem("View Health Data", caregiver.permissions.canViewHealthData)
-                        PermissionItem("View Reminders", caregiver.permissions.canViewReminders)
-                        PermissionItem("Edit Reminders", caregiver.permissions.canEditReminders)
-                        PermissionItem("Approve Link Requests", caregiver.permissions.canApproveLinkRequests)
+                        PermissionItem("View Health Data", caregiver.canViewHealthData)
+                        PermissionItem("Edit Health Data", caregiver.canEditHealthData)
+                        PermissionItem("View Reminders", caregiver.canViewReminders)
+                        PermissionItem("Edit Reminders", caregiver.canEditReminders)
+                        PermissionItem("Approve Link Requests", caregiver.canApproveRequests)
                     }
                 }
             }
         }
+    }
+    
+    // ⭐ 编辑权限对话框
+    if (showEditDialog) {
+        EditPermissionsDialog(
+            caregiver = caregiver,
+            isProcessing = isProcessing,
+            onDismiss = { showEditDialog = false },
+            onSave = { canViewHealthData, canEditHealthData, canViewReminders, canEditReminders, canApproveRequests ->
+                onEditPermissions(caregiver, canViewHealthData, canEditHealthData, canViewReminders, canEditReminders, canApproveRequests)
+                showEditDialog = false
+            }
+        )
     }
 }
 
@@ -731,6 +834,253 @@ private fun PermissionItem(
             fontSize = 14.sp,
             color = if (enabled) Color(0xFF2C3E50) else Color(0xFF9CA3AF),
             fontWeight = if (enabled) FontWeight.Medium else FontWeight.Normal
+        )
+    }
+}
+
+/**
+ * 编辑权限对话框
+ */
+@Composable
+private fun EditPermissionsDialog(
+    caregiver: BoundCaregiver,
+    isProcessing: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (canViewHealthData: Boolean, canEditHealthData: Boolean, canViewReminders: Boolean, canEditReminders: Boolean, canApproveRequests: Boolean) -> Unit
+) {
+    var canViewHealthData by remember { mutableStateOf(caregiver.canViewHealthData) }
+    var canEditHealthData by remember { mutableStateOf(caregiver.canEditHealthData) }
+    var canViewReminders by remember { mutableStateOf(caregiver.canViewReminders) }
+    var canEditReminders by remember { mutableStateOf(caregiver.canEditReminders) }
+    var canApproveRequests by remember { mutableStateOf(caregiver.canApproveRequests) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Security,
+                contentDescription = null,
+                tint = Color(0xFF448AFF),
+                modifier = Modifier.size(48.dp)
+            )
+        },
+        title = {
+            Column {
+                Text(
+                    "Edit Permissions",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF2C3E50)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
+                    fontSize = 16.sp,
+                    color = Color(0xFF64748B),
+                    fontWeight = FontWeight.Normal
+                )
+                Text(
+                    caregiver.relationship,
+                    fontSize = 14.sp,
+                    color = Color(0xFF9CA3AF),
+                    fontWeight = FontWeight.Normal
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()), // ⭐ 支持滚动
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                HorizontalDivider()
+                
+                // 权限开关列表
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PermissionSwitchItem(
+                        icon = Icons.Default.Visibility,
+                        label = "View Health Data",
+                        description = "Allow viewing blood pressure, heart rate, and other health metrics",
+                        checked = canViewHealthData,
+                        onCheckedChange = { canViewHealthData = it },
+                        tint = Color(0xFF10B981)
+                    )
+                    
+                    HorizontalDivider()
+                    
+                    PermissionSwitchItem(
+                        icon = Icons.Default.Edit,
+                        label = "Edit Health Data",
+                        description = "Allow adding or modifying health records",
+                        checked = canEditHealthData,
+                        onCheckedChange = { canEditHealthData = it },
+                        tint = Color(0xFF3B82F6)
+                    )
+                    
+                    HorizontalDivider()
+                    
+                    PermissionSwitchItem(
+                        icon = Icons.Default.Notifications,
+                        label = "View Reminders",
+                        description = "Allow viewing medication reminders and schedules",
+                        checked = canViewReminders,
+                        onCheckedChange = { canViewReminders = it },
+                        tint = Color(0xFF8B5CF6)
+                    )
+                    
+                    HorizontalDivider()
+                    
+                    PermissionSwitchItem(
+                        icon = Icons.Default.EditNotifications,
+                        label = "Edit Reminders",
+                        description = "Allow creating, modifying, or deleting medication reminders",
+                        checked = canEditReminders,
+                        onCheckedChange = { canEditReminders = it },
+                        tint = Color(0xFF6366F1)
+                    )
+                    
+                    HorizontalDivider()
+                    
+                    // 审批权限（高亮显示）
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(Color(0xFFFFF4E6)),
+                        border = BorderStroke(1.dp, Color(0xFFFF9800))
+                    ) {
+                        PermissionSwitchItem(
+                            icon = Icons.Default.AdminPanelSettings,
+                            label = "Approve Link Requests",
+                            description = "Allow approving or rejecting connection requests from other caregivers",
+                            checked = canApproveRequests,
+                            onCheckedChange = { canApproveRequests = it },
+                            tint = Color(0xFFFF9800),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+                
+                // 安全提示
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(Color(0xFFF0F9FF))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            null,
+                            Modifier.size(20.dp),
+                            tint = Color(0xFF448AFF)
+                        )
+                        Text(
+                            text = "Changes take effect immediately. The caregiver will be notified of permission updates.",
+                            fontSize = 13.sp,
+                            color = Color(0xFF1976D2),
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(canViewHealthData, canEditHealthData, canViewReminders, canEditReminders, canApproveRequests)
+                },
+                enabled = !isProcessing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF448AFF)
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                if (isProcessing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("Save Changes", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismiss,
+                enabled = !isProcessing,
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Cancel", color = Color(0xFF64748B))
+            }
+        },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(20.dp)
+    )
+}
+
+/**
+ * 权限开关项
+ */
+@Composable
+private fun PermissionSwitchItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tint: Color = Color(0xFF448AFF),
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(24.dp)
+            )
+            
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF2C3E50)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = description,
+                    fontSize = 13.sp,
+                    color = Color(0xFF64748B),
+                    lineHeight = 18.sp
+                )
+            }
+        }
+        
+        Spacer(modifier = Modifier.width(12.dp))
+        
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = tint,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = Color(0xFFE5E7EB)
+            )
         )
     }
 }

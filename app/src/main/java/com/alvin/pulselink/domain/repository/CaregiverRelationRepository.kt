@@ -2,6 +2,7 @@ package com.alvin.pulselink.domain.repository
 
 import com.alvin.pulselink.domain.model.CaregiverRelation
 import com.alvin.pulselink.domain.model.SeniorProfile
+import kotlinx.coroutines.flow.Flow
 
 /**
  * 护理者关系数据仓库接口
@@ -121,4 +122,10 @@ interface CaregiverRelationRepository {
      * 优化后的核心方法，替代原来的 getSeniorsByCaregiver
      */
     suspend fun getManagedSeniors(caregiverId: String): Result<List<Pair<SeniorProfile, CaregiverRelation>>>
+    
+    /**
+     * 实时监听护理者管理的所有老人档案（Flow）
+     * 当 Firestore 中的关系或档案发生变化时，自动推送更新
+     */
+    fun observeManagedSeniors(caregiverId: String): Flow<Result<List<Pair<SeniorProfile, CaregiverRelation>>>>
 }

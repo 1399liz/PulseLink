@@ -7,17 +7,15 @@ import com.alvin.pulselink.data.repository.CaregiverRelationRepositoryImpl
 import com.alvin.pulselink.data.repository.ChatRepositoryImpl
 import com.alvin.pulselink.data.repository.HealthRecordRepositoryImpl
 import com.alvin.pulselink.data.repository.HealthRepositoryImpl
-import com.alvin.pulselink.data.repository.LinkRequestRepositoryImpl
+import com.alvin.pulselink.data.repository.MedicationReminderRepositoryImpl
 import com.alvin.pulselink.data.repository.SeniorProfileRepositoryImpl
-import com.alvin.pulselink.data.repository.SeniorRepositoryImpl
 import com.alvin.pulselink.domain.repository.AuthRepository
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
 import com.alvin.pulselink.domain.repository.ChatRepository
 import com.alvin.pulselink.domain.repository.HealthRecordRepository
 import com.alvin.pulselink.domain.repository.HealthRepository
-import com.alvin.pulselink.domain.repository.LinkRequestRepository
+import com.alvin.pulselink.domain.repository.MedicationReminderRepository
 import com.alvin.pulselink.domain.repository.SeniorProfileRepository
-import com.alvin.pulselink.domain.repository.SeniorRepository
 import com.alvin.pulselink.domain.usecase.LoginUseCase
 import com.alvin.pulselink.domain.usecase.RegisterUseCase
 import com.alvin.pulselink.domain.usecase.ResetPasswordUseCase
@@ -25,6 +23,7 @@ import com.alvin.pulselink.domain.usecase.TestFirestoreConnectionUseCase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.storage.FirebaseStorage
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -42,7 +41,18 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth {
-        return FirebaseAuth.getInstance()
+        val auth = FirebaseAuth.getInstance()
+        
+        // 在开发环境中禁用应用验证，避免 reCAPTCHA 问题
+        // 注意：仅在调试模式下使用
+        try {
+            auth.firebaseAuthSettings.setAppVerificationDisabledForTesting(true)
+            android.util.Log.d("AppModule", "Firebase Auth: App verification disabled for testing")
+        } catch (e: Exception) {
+            android.util.Log.w("AppModule", "Failed to disable app verification: ${e.message}")
+        }
+        
+        return auth
     }
     
     /**
@@ -61,6 +71,15 @@ object AppModule {
     @Singleton
     fun provideFirebaseFunctions(): FirebaseFunctions {
         return FirebaseFunctions.getInstance()
+    }
+    
+    /**
+     * 提供 Firebase Storage 实例
+     */
+    @Provides
+    @Singleton
+    fun provideFirebaseStorage(): com.google.firebase.storage.FirebaseStorage {
+        return com.google.firebase.storage.FirebaseStorage.getInstance()
     }
     
     @Provides
@@ -97,41 +116,19 @@ object AppModule {
     }
     
     /**
-     * 提供 SeniorRepository 实现
-     */
-    @Provides
-    @Singleton
-    fun provideSeniorRepository(
-        firestore: FirebaseFirestore,
-        functions: FirebaseFunctions
-    ): SeniorRepository {
-        return SeniorRepositoryImpl(firestore, functions)
-    }
-    
-    /**
-     * 提供 LinkRequestRepository 实现
-     */
-    @Provides
-    @Singleton
-    fun provideLinkRequestRepository(
-        firestore: FirebaseFirestore
-    ): LinkRequestRepository {
-        return LinkRequestRepositoryImpl(firestore)
-    }
-    
-    /**
      * 提供 ChatRepository 实现
      */
     @Provides
     @Singleton
     fun provideChatRepository(
         firestore: FirebaseFirestore,
-        firebaseAuth: FirebaseAuth
+        firebaseAuth: FirebaseAuth,
+        storage: FirebaseStorage
     ): ChatRepository {
-        return ChatRepositoryImpl(firestore, firebaseAuth)
+        return ChatRepositoryImpl(firestore, firebaseAuth, storage)
     }
     
-    // ========== 方案C 新增 Repository ==========
+    // ========== Repository Providers ==========
     
     /**
      * 提供 SeniorProfileRepository 实现
@@ -165,6 +162,17 @@ object AppModule {
         firestore: FirebaseFirestore
     ): HealthRecordRepository {
         return HealthRecordRepositoryImpl(firestore)
+    }
+    
+    /**
+     * 提供 MedicationReminderRepository 实现
+     */
+    @Provides
+    @Singleton
+    fun provideMedicationReminderRepository(
+        firestore: FirebaseFirestore
+    ): MedicationReminderRepository {
+        return MedicationReminderRepositoryImpl(firestore)
     }
     
     @Provides

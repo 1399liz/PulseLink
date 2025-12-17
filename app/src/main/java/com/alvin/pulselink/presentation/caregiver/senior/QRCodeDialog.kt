@@ -8,17 +8,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.alvin.pulselink.util.QRCodeSaver
 
 /**
  * QR Code Display Dialog
@@ -38,6 +40,7 @@ fun QRCodeDialog(
     onShare: (() -> Unit)? = null
 ) {
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -177,20 +180,22 @@ fun QRCodeDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Share button (if callback provided)
-                    if (onShare != null) {
-                        OutlinedButton(
-                            onClick = onShare,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                Icons.Default.Share,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Share")
-                        }
+                    // Save button
+                    OutlinedButton(
+                        onClick = {
+                            QRCodeSaver.saveLoginQRCode(context, qrCodeBitmap, seniorId)
+                            onShare?.invoke()
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = qrCodeBitmap != null
+                    ) {
+                        Icon(
+                            Icons.Default.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save")
                     }
                     
                     // Close button

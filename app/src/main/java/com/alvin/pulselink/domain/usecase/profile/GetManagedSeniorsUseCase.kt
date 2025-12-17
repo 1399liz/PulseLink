@@ -3,6 +3,8 @@ package com.alvin.pulselink.domain.usecase.profile
 import com.alvin.pulselink.domain.model.CaregiverRelation
 import com.alvin.pulselink.domain.model.SeniorProfile
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
@@ -50,6 +52,40 @@ class GetManagedSeniorsUseCase @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+    
+    /**
+     * 实时观察 Caregiver 管理的所有老人（Flow 版本）
+     * 
+     * @param caregiverId Caregiver 的用户 ID
+     * @return Flow<Result<List<ManagedSeniorInfo>>>
+     */
+    fun observeManagedSeniors(caregiverId: String): Flow<Result<List<ManagedSeniorInfo>>> {
+        if (caregiverId.isBlank()) {
+            return kotlinx.coroutines.flow.flow {
+                emit(Result.failure(Exception("Caregiver ID cannot be empty")))
+            }
+        }
+        
+        return caregiverRelationRepository
+            .observeManagedSeniors(caregiverId)
+            .map { result ->
+                result.map { pairs ->
+                    // 只返回已批准的关系
+                    pairs.filter { (_, relation) ->
+                        relation.status == CaregiverRelation.STATUS_ACTIVE
+                    }.map { (profile, relation) ->
+                        ManagedSeniorInfo(
+                            profile = profile,
+                            relation = relation,
+                            canViewHealthData = relation.canViewHealthData,
+                            canEditHealthData = relation.canEditHealthData,
+                            canViewReminders = relation.canViewReminders,
+                            canEditReminders = relation.canEditReminders
+                        )
+                    }
+                }
+            }
     }
 }
 
