@@ -105,6 +105,8 @@ export const onNewChatMessage = onDocumentCreated(
                     .orderBy("recordedAt", "desc")
                     .limit(3)
                     .get();
+                    
+            
 
                 if (!healthRecords.empty) {
                     const records = healthRecords.docs.map(doc => {
@@ -146,19 +148,50 @@ Important: Respond directly to the audio content. Do NOT say things like "I'm re
             const responseText = result.response.text();
             console.log(`Gemini response: ${responseText}`);
 
-            // 6. 将 AI 回复写入数据库
+            // 6. 检查用户是否请求停止（stopRequested = true）
+            if (newMessage.stopRequested === true) {
+                console.log(`⚠️ User requested to stop AI response for message: ${messageId}`);
+                console.log("Discarding AI reply as requested");
+                return;
+            }
+
+            // 7. 获取客户端预分配的 AI 消息 ID
+            const aiMessageId = newMessage.aiMessageId;
+            
+            if (!aiMessageId) {
+                console.warn("No aiMessageId provided, using legacy .add() method");
+                // 兼容旧逻辑：如果没有 aiMessageId，使用 .add()
+                await admin.firestore()
+                    .collection("chat_history")
+                    .doc(userId)
+                    .collection("messages")
+                    .add({
+                        text: responseText,
+                        fromAssistant: true,
+                        type: "text",
+                        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                        status: "normal"
+                    });
+                console.log("AI reply saved to Firestore (legacy mode)");
+                return;
+            }
+
+            // 8. 直接写入 AI 回复（使用预分配的 ID）
+            console.log(`✅ Writing AI reply to message ID: ${aiMessageId}`);
             await admin.firestore()
                 .collection("chat_history")
                 .doc(userId)
                 .collection("messages")
-                .add({
+                .doc(aiMessageId)
+                .set({
                     text: responseText,
                     fromAssistant: true,
                     type: "text",
-                    timestamp: admin.firestore.FieldValue.serverTimestamp()
+                    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                    status: "normal"
                 });
-
-            console.log("AI reply saved to Firestore");
+            
+            console.log("AI reply saved to Firestore successfully");
 
         } catch (error: any) {
             console.error("AI processing failed:", error);

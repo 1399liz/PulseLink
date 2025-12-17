@@ -174,6 +174,7 @@ fun VoiceAssistantScreen(
                 inputText = uiState.inputText,
                 onInputChange = viewModel::onInputChange,
                 onSendClick = viewModel::sendTextMessage,
+                onStopAiResponse = viewModel::stopAiResponse,
                 onMicPressed = {
                     Log.d("VoiceDebug", "Mic pressed! hasPermission=$hasAudioPermission")
                     if (hasAudioPermission) {
@@ -256,11 +257,23 @@ private fun ChatList(
 ) {
     val listState = rememberLazyListState()
     
+    // 调试日志：验证 ChatList 是否收到了更新
+    LaunchedEffect(messages.size) {
+        Log.d("ChatList", "========== ChatList Recomposed ==========")
+        Log.d("ChatList", "Total messages: ${messages.size}")
+        if (messages.isNotEmpty()) {
+            Log.d("ChatList", "Last message: ${if (messages.last().fromAssistant) "AI" else "User"}: ${messages.last().text.take(50)}")
+        }
+    }
+    
     // Auto-scroll to bottom when new messages arrive or AI starts thinking
     LaunchedEffect(messages.size, isAiThinking) {
         if (messages.isNotEmpty() || isAiThinking) {
             val targetIndex = if (isAiThinking) messages.size else messages.size - 1
-            listState.animateScrollToItem(targetIndex)
+            Log.d("ChatList", "Scrolling to index: $targetIndex (total: ${messages.size})")
+            // 使用 scrollToItem 而不是 animateScrollToItem 确保立即滚动
+            listState.scrollToItem(targetIndex)
+            Log.d("ChatList", "Scroll completed, firstVisibleItemIndex: ${listState.firstVisibleItemIndex}")
         }
     }
     
@@ -269,7 +282,7 @@ private fun ChatList(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 160.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 200.dp),
     ) {
         items(messages, key = { it.id }) { msg ->
             ChatMessageItem(
@@ -282,7 +295,7 @@ private fun ChatList(
         
         // AI thinking indicator
         if (isAiThinking) {
-            item {
+            item(key = "ai_thinking") {
                 AiThinkingIndicator()
             }
         }
@@ -324,9 +337,18 @@ private fun ChatMessageItem(
         // 根据消息类型显示不同内容
         when (message.type) {
             com.alvin.pulselink.domain.model.MessageType.TEXT -> {
+                // 检查是否为已阻断消息
+                val isBlocked = message.status == com.alvin.pulselink.domain.model.MessageStatus.BLOCKED
+                
                 // 文本消息气泡
                 Surface(
-                    color = if (message.fromAssistant) Color.White else Color(0xFFE3F2FD),
+                    color = if (isBlocked) {
+                        Color(0xFFFFF3E0) // 浅橙色背景表示已阻断
+                    } else if (message.fromAssistant) {
+                        Color.White
+                    } else {
+                        Color(0xFFE3F2FD)
+                    },
                     shape = RoundedCornerShape(16.dp),
                     tonalElevation = 2.dp,
                     shadowElevation = 2.dp,
@@ -335,8 +357,9 @@ private fun ChatMessageItem(
                     Text(
                         text = message.text,
                         fontSize = 18.sp,
-                        color = Color(0xFF0F172A),
-                        modifier = Modifier.padding(12.dp)
+                        color = if (isBlocked) Color(0xFFE65100) else Color(0xFF0F172A), // 深橙色文字
+                        modifier = Modifier.padding(12.dp),
+                        fontStyle = if (isBlocked) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal
                     )
                 }
             }
@@ -481,6 +504,7 @@ private fun BottomBar(
     inputText: androidx.compose.ui.text.input.TextFieldValue,
     onInputChange: (androidx.compose.ui.text.input.TextFieldValue) -> Unit,
     onSendClick: () -> Unit,
+    onStopAiResponse: () -> Unit,
     onMicPressed: () -> Unit,
     onMicReleased: () -> Unit,
     onMicCancelled: () -> Unit,
@@ -516,9 +540,10 @@ private fun BottomBar(
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = onInputChange,
+                    enabled = !sending, // AI 回复时禁用输入
                     placeholder = { 
                         Text(
-                            "Type message here...", 
+                            if (sending) "AI is responding..." else "Type message here...", 
                             fontSize = 16.sp,
                             color = Color(0xFF94A3B8)
                         ) 
@@ -532,10 +557,12 @@ private fun BottomBar(
                         RoundedCornerShape(16.dp)
                     },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = if (sending) Color(0xFFF5F5F5) else Color.White,
+                        unfocusedContainerColor = if (sending) Color(0xFFF5F5F5) else Color.White,
+                        disabledContainerColor = Color(0xFFF5F5F5),
                         focusedBorderColor = Color(0xFF448AFF),
-                        unfocusedBorderColor = Color(0xFFCBD5E1)
+                        unfocusedBorderColor = Color(0xFFCBD5E1),
+                        disabledBorderColor = Color(0xFFE2E8F0)
                     ),
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp)
@@ -543,24 +570,38 @@ private fun BottomBar(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Send button
-                val enabled = inputText.text.isNotBlank() && !sending
-                Surface(
-                    onClick = { if (enabled) onSendClick() },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (enabled) Color(0xFF448AFF) else Color(0xFFE2E8F0)
-                ) {
-                    Box(
-                        modifier = Modifier.size(56.dp),
-                        contentAlignment = Alignment.Center
+                // Send / Stop button
+                if (sending) {
+                    // AI 正在回复 - 显示暂停按钮
+                    Surface(
+                        onClick = onStopAiResponse,
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFFF5252) // 红色暂停按钮
                     ) {
-                        if (sending) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = Color.White,
-                                strokeWidth = 2.dp
+                        Box(
+                            modifier = Modifier.size(56.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Stop AI",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp)
                             )
-                        } else {
+                        }
+                    }
+                } else {
+                    // 正常状态 - 显示发送按钮
+                    val enabled = inputText.text.isNotBlank()
+                    Surface(
+                        onClick = { if (enabled) onSendClick() },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (enabled) Color(0xFF448AFF) else Color(0xFFE2E8F0)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(56.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Send,
                                 contentDescription = "Send",
@@ -573,7 +614,7 @@ private fun BottomBar(
             }
         }
 
-        // Bottom navigation - 启用语音输入功能
+        // Bottom navigation - 启用语音输入功能（AI回复时禁用）
         SeniorBottomNavigationBar(
             selectedItem = 1,
             onItemSelected = { index ->
@@ -583,16 +624,16 @@ private fun BottomBar(
                     2 -> onNavigateProfile()
                 }
             },
-            enableVoiceInput = true, // 启用导航栏麦克风
+            enableVoiceInput = !sending, // AI 回复时禁用语音输入
             isRecording = isRecording,
             recordingAmplitude = uiState.recordingAmplitude, // 传递振幅数据
             swipeOffset = swipeOffset,
             onSwipeOffsetChange = onSwipeOffsetChange,
             showCancelHint = showCancelHint,
             onShowCancelHintChange = onShowCancelHintChange,
-            onMicPressed = onMicPressed,
-            onMicReleased = onMicReleased,
-            onMicCancelled = onMicCancelled // 上滑取消
+            onMicPressed = if (!sending) onMicPressed else {{}}, // AI 回复时不响应
+            onMicReleased = if (!sending) onMicReleased else {{}},
+            onMicCancelled = if (!sending) onMicCancelled else {{}} // 上滑取消
         )
     }
 }

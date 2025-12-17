@@ -69,6 +69,13 @@ class ChatRepositoryImpl @Inject constructor(
                             doc.getTimestamp("timestamp")?.toDate()?.time ?: System.currentTimeMillis()
                         }
                         
+                        // 解析消息状态
+                        val statusString = doc.getString("status") ?: "normal"
+                        val messageStatus = when (statusString) {
+                            "blocked" -> com.alvin.pulselink.domain.model.MessageStatus.BLOCKED
+                            else -> com.alvin.pulselink.domain.model.MessageStatus.NORMAL
+                        }
+                        
                         ChatMessage(
                             id = doc.id,
                             userId = uid,
@@ -78,7 +85,8 @@ class ChatRepositoryImpl @Inject constructor(
                             audioGcsUri = doc.getString("audioGcsUri"),
                             audioDownloadUrl = doc.getString("audioDownloadUrl"),
                             duration = (doc.getLong("duration") ?: 0L).toInt(),
-                            timestamp = timestamp
+                            timestamp = timestamp,
+                            status = messageStatus
                         )
                     } catch (e: Exception) {
                         Log.e(TAG, "Error parsing message: ${doc.id}", e)
@@ -102,7 +110,11 @@ class ChatRepositoryImpl @Inject constructor(
             val messageData = hashMapOf(
                 "text" to message.text,
                 "fromAssistant" to message.fromAssistant,
-                "timestamp" to message.timestamp
+                "timestamp" to FieldValue.serverTimestamp(), // 使用服务器时间戳确保顺序正确
+                "status" to when (message.status) {
+                    com.alvin.pulselink.domain.model.MessageStatus.BLOCKED -> "blocked"
+                    else -> "normal"
+                }
             )
             
             if (message.id.isEmpty()) {
@@ -161,7 +173,7 @@ class ChatRepositoryImpl @Inject constructor(
         }
     }
     
-    override suspend fun sendVoiceMessage(audioFile: File, durationSeconds: Int): Result<Unit> {
+    override suspend fun sendVoiceMessage(audioFile: File, durationSeconds: Int, aiMessageId: String): Result<String> {
         return try {
             val userId = firebaseAuth.currentUser?.uid 
                 ?: return Result.failure(IllegalStateException("User not authenticated"))
@@ -205,17 +217,22 @@ class ChatRepositoryImpl @Inject constructor(
                 "audioDownloadUrl" to downloadUrl, // 给 UI 播
                 "duration" to durationSeconds,
                 "timestamp" to FieldValue.serverTimestamp(),
-                "fromAssistant" to false
+                "fromAssistant" to false,
+                "aiMessageId" to aiMessageId   // 预分配的 AI 消息 ID
             )
             
-            firestore.collection(COLLECTION_CHAT)
+            val userMessageRef = firestore.collection(COLLECTION_CHAT)
                 .document(userId)
                 .collection("messages")
                 .add(messageData)
                 .await()
             
-            Log.d(TAG, "Voice message saved to Firestore successfully")
-            Result.success(Unit)
+            val userMessageId = userMessageRef.id
+            Log.d(TAG, "Voice message saved to Firestore successfully with ID: $userMessageId")
+            Log.d(TAG, "AI message will use ID: $aiMessageId if not stopped")
+            
+            // 返回用户消息 ID（用于标记停止请求）
+            Result.success(userMessageId)
             
         } catch (e: Exception) {
             Log.e(TAG, "Error sending voice message", e)
@@ -242,6 +259,29 @@ class ChatRepositoryImpl @Inject constructor(
             Result.success(Unit)
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting message: $messageId", e)
+            Result.failure(e)
+        }
+    }
+    
+    override suspend fun updateMessage(messageId: String, updates: Map<String, Any>): Result<Unit> {
+        return try {
+            val uid = firebaseAuth.currentUser?.uid
+            if (uid == null) {
+                return Result.failure(IllegalStateException("User not authenticated"))
+            }
+            
+            firestore
+                .collection(COLLECTION_CHAT)
+                .document(uid)
+                .collection("messages")
+                .document(messageId)
+                .update(updates)
+                .await()
+            
+            Log.d(TAG, "Message updated successfully: $messageId")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error updating message: $messageId", e)
             Result.failure(e)
         }
     }
