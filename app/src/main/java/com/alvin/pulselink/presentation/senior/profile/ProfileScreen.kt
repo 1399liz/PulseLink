@@ -445,7 +445,7 @@ fun SeniorIdCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "My Senior ID",
+                    text = "My Older adult ID",
                     fontSize = 14.sp,
                     color = Color(0xFF6B7280),
                     fontWeight = FontWeight.Medium

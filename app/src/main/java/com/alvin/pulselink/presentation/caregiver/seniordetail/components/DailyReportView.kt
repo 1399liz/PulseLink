@@ -433,7 +433,7 @@ private fun EmptyDailyReportView() {
             Spacer(Modifier.height(8.dp))
             
             Text(
-                text = "The senior hasn't reported health data for this date",
+                text = "The older adult hasn't reported health data for this date",
                 fontSize = 13.sp,
                 color = Color(0xFF9CA3AF),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center

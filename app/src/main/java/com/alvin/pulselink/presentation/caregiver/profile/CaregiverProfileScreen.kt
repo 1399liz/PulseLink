@@ -221,19 +221,19 @@ fun CaregiverProfileScreen(
                 // 新增：管理老人（包含我创建与我已绑定）
                 ProfileMenuItem(
                     icon = Icons.Default.People,
-                    title = "Manage Seniors",
+                    title = "Manage Older adults",
                     onClick = onNavigateToManageSeniors
                 )
                 
                 ProfileMenuItem(
                     icon = Icons.Default.PersonAdd,
-                    title = "Create Senior Account",
+                    title = "Create Older adult Account",
                     onClick = onNavigateToCreateSenior
                 )
                 
                 ProfileMenuItem(
                     icon = Icons.Default.Link,
-                    title = "Link Senior Account",
+                    title = "Link Older adult Account",
                     onClick = onNavigateToManageFamily
                 )
                 

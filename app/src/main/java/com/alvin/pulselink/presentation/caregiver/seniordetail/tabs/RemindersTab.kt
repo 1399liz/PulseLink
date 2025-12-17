@@ -185,7 +185,7 @@ fun RemindersTab(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "Reminders will be sent to the senior's device at the scheduled times. You will also receive notifications if medications are not confirmed.",
+                                    text = "Reminders will be sent to the older adult's device at the scheduled times. You will also receive notifications if medications are not confirmed.",
                                     fontSize = 13.sp,
                                     color = Color(0xFF1E40AF),
                                     lineHeight = 18.sp
@@ -238,7 +238,7 @@ private fun EmptyRemindersView(onAddClick: () -> Unit = {}) {
         Spacer(Modifier.height(8.dp))
         
         Text(
-            text = "Add medication reminders to help the senior stay on track",
+            text = "Add medication reminders to help the older adult stay on track",
             fontSize = 14.sp,
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

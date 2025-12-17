@@ -95,7 +95,7 @@ fun ManageSeniorsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "My Senior Accounts",
+                        text = "My Older adult Accounts",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF111827)
@@ -215,7 +215,7 @@ private fun EmptyState() {
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "No Senior Accounts Yet",
+            text = "No Older adult Accounts Yet",
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6B7280)
@@ -224,7 +224,7 @@ private fun EmptyState() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Create a new senior account or link to an existing one to get started",
+            text = "Create a new older adult account or link to an existing one to get started",
             fontSize = 14.sp,
             color = Color(0xFF6B7280),
             textAlign = TextAlign.Center,
@@ -353,7 +353,7 @@ private fun SeniorCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Senior ID",
+                            text = "Older adult ID",
                             fontSize = 11.sp,
                             color = Color(0xFF6B7280)
                         )
@@ -581,7 +581,7 @@ private fun DeleteConfirmDialog(
         },
         title = {
             Text(
-                text = "Delete Senior Account?",
+                text = "Delete Older adult Account?",
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
@@ -653,7 +653,7 @@ private fun UnlinkConfirmDialog(
         },
         title = {
             Text(
-                text = "Unlink from Senior?",
+                text = "Unlink from Older adult?",
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp
             )
@@ -680,7 +680,7 @@ private fun UnlinkConfirmDialog(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "• You will lose access to this senior's health data\n• The senior account will remain active\n• Other caregivers will not be affected",
+                            text = "• You will lose access to this older adult's health data\n• The older adult account will remain active\n• Other caregivers will not be affected",
                             fontSize = 13.sp,
                             color = Color(0xFF92400E),
                             lineHeight = 20.sp

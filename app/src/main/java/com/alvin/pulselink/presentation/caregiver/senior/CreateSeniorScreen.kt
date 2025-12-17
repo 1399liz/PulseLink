@@ -77,7 +77,7 @@ fun CreateSeniorScreen(
         uiEventFlow = viewModel.uiEvent,
         topBar = {
             TopAppBar(
-                title = { Text("Create Senior Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
+                title = { Text("Create Older adult Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (showCreateForm) {
@@ -213,7 +213,7 @@ private fun EmptyState(onCreateClick: () -> Unit) {
         ) {
             Icon(Icons.Default.PersonAdd, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Create Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Create Older adult Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -603,7 +603,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
             } else {
                 Icon(Icons.Default.PersonAdd, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Create Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Create Older adult Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

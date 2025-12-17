@@ -149,7 +149,7 @@ fun SeniorIdQRDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Senior ID",
+                                text = "Older adult ID",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

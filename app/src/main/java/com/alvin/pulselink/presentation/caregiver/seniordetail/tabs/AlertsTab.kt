@@ -201,7 +201,7 @@ private fun EmptyAlertsView() {
         Spacer(Modifier.height(8.dp))
         
         Text(
-            text = "Health reports will appear here once the senior starts logging data",
+            text = "Health reports will appear here once the older adult starts logging data",
             fontSize = 14.sp,
             color = Color(0xFF9CA3AF),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center

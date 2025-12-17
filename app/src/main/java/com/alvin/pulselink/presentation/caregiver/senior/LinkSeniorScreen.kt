@@ -71,7 +71,7 @@ fun LinkSeniorScreen(
         uiEventFlow = viewModel.uiEvent,
         topBar = {
             TopAppBar(
-                title = { Text("Link Senior Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
+                title = { Text("Link Older adult Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (showLinkForm) {
@@ -215,7 +215,7 @@ private fun EmptyState(onLinkClick: () -> Unit) {
         ) {
             Icon(Icons.Default.Link, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Link Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Link Older adult Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -632,7 +632,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                     // Invalid QR code format, ignore
                 }
             },
-            title = "Scan Senior QR Code"
+            title = "Scan Older adult QR Code"
         )
     }
 }

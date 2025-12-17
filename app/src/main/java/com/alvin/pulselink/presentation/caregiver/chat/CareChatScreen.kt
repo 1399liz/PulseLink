@@ -175,7 +175,7 @@ private fun EmptyChatState() {
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Create or link a senior account first",
+                    text = "Create or link an older adult account first",
                     fontSize = 14.sp,
                     color = Color(0xFF7C3AED),
                     fontWeight = FontWeight.Medium

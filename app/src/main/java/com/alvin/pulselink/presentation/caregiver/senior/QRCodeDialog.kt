@@ -65,7 +65,7 @@ fun QRCodeDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Senior Account Login Info",
+                        text = "Older adult Account Login Info",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -164,7 +164,7 @@ fun QRCodeDialog(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "1. Open the senior app and select 'Scan to Login'\n" +
+                            text = "1. Open the older adult app and select 'Scan to Login'\n" +
                                    "2. Scan this QR code to login automatically\n" +
                                    "3. Or manually enter the Account ID and Password",
                             style = MaterialTheme.typography.bodySmall,

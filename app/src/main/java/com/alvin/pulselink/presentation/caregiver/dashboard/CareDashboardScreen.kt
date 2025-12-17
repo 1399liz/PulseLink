@@ -186,7 +186,7 @@ private fun EmptyDashboardState() {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Create or link a senior account to start\nmonitoring their health",
+            text = "Create or link an older adult account to start\nmonitoring their health",
             fontSize = 14.sp,
             color = Color(0xFF9CA3AF),
             textAlign = TextAlign.Center,
