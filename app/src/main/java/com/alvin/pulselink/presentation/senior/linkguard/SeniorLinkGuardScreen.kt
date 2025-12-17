@@ -220,6 +220,12 @@ fun SeniorLinkGuardScreen(
                                     },
                                     onUnlinkCaregiver = { caregiverId ->
                                         viewModel.unlinkCaregiver(caregiverId)
+                                    },
+                                    onDisableAllPermissions = { caregiverId ->
+                                        viewModel.disableAllPermissions(caregiverId)
+                                    },
+                                    onUnlinkCaregiver = { caregiverId ->
+                                        viewModel.unlinkCaregiver(caregiverId)
                                     }
                                 )
                             }
@@ -849,16 +855,16 @@ private fun BoundCaregiverCard(
                     )
                 }
                 
-                // 解除链接 (如果是创建者则禁用)
+                // 解除链接
                 OutlinedButton(
                     onClick = { showUnlinkConfirmDialog = true },
-                    enabled = !isProcessing && !caregiver.isCreator,
+                    enabled = !isProcessing,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = if (caregiver.isCreator) Color.Gray else Color(0xFFEF4444)
+                        contentColor = Color(0xFFEF4444)
                     ),
-                    border = BorderStroke(1.5.dp, if (caregiver.isCreator) Color.Gray else Color(0xFFEF4444))
+                    border = BorderStroke(1.5.dp, Color(0xFFEF4444))
                 ) {
                     Icon(
                         imageVector = Icons.Default.LinkOff,
@@ -867,7 +873,7 @@ private fun BoundCaregiverCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (caregiver.isCreator) "Creator" else "Unlink",
+                        "Unlink",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
