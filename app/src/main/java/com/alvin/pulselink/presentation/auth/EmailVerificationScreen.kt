@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.auth
+﻿package com.alvin.pulselink.presentation.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.R
 import com.alvin.pulselink.presentation.common.theme.RoleThemeProvider
 import com.alvin.pulselink.presentation.common.theme.roleColors
@@ -79,7 +80,7 @@ fun EmailVerificationScreen(
             // 标题
             Text(
                 text = stringResource(R.string.email_verification_title),
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
@@ -90,7 +91,7 @@ fun EmailVerificationScreen(
             // 说明文字
             Text(
                 text = stringResource(R.string.email_verification_instruction),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
@@ -100,7 +101,7 @@ fun EmailVerificationScreen(
             // 邮箱地址
             Text(
                 text = email,
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
@@ -121,7 +122,7 @@ fun EmailVerificationScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.email_verification_check_inbox),
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = colors.textSecondary,
                         lineHeight = 20.sp,
                         textAlign = TextAlign.Center,
@@ -136,7 +137,7 @@ fun EmailVerificationScreen(
                     
                     Text(
                         text = stringResource(R.string.email_verification_spam_note),
-                        fontSize = 12.sp,
+                        fontSize = 12.scaledSp(),
                         color = colors.textHint,
                         lineHeight = 18.sp,
                         textAlign = TextAlign.Center,
@@ -161,7 +162,7 @@ fun EmailVerificationScreen(
             ) {
                 Text(
                     text = stringResource(R.string.email_verification_go_to_login),
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = colors.buttonText
                 )
@@ -176,7 +177,7 @@ fun EmailVerificationScreen(
             ) {
                 Text(
                     text = stringResource(R.string.email_verification_resend),
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -185,7 +186,7 @@ fun EmailVerificationScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.email_verification_resend_button),
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = colors.primary
                     )

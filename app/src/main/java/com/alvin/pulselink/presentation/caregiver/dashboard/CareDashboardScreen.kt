@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.dashboard
+﻿package com.alvin.pulselink.presentation.caregiver.dashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,8 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,14 +62,14 @@ fun CareDashboardScreen(
             // Header
             Text(
                 text = "Care Dashboard",
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
             
             Text(
                 text = "Managing ${uiState.lovedOnes.size} loved ones",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = Color(0xFF6B7280),
                 modifier = Modifier.padding(top = 4.dp)
             )
@@ -115,7 +117,7 @@ fun CareDashboardScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Your Loved Ones",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )
@@ -140,7 +142,7 @@ fun CareDashboardScreen(
                         // Bottom hint
                         Text(
                             text = "Tap on any person to view detailed health\nreports and alerts",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = Color(0xFF9333EA),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -178,7 +180,7 @@ private fun EmptyDashboardState() {
 
         Text(
             text = "No Loved Ones Yet",
-            fontSize = 20.sp,
+            fontSize = 20.scaledSp(),
             fontWeight = FontWeight.SemiBold,
             color = Color(0xFF6B7280)
         )
@@ -187,7 +189,7 @@ private fun EmptyDashboardState() {
 
         Text(
             text = "Create or link an older adult account to start\nmonitoring their health",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF9CA3AF),
             textAlign = TextAlign.Center,
             lineHeight = 20.sp
@@ -255,8 +257,10 @@ private fun StatusCard(
             
             Text(
                 text = label,
-                fontSize = 14.sp,
-                color = Color(0xFF6B7280)
+                fontSize = 12.scaledSp(),
+                color = Color(0xFF6B7280),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -315,7 +319,7 @@ private fun LovedOneCard(
                 // Display name: 老人名字(nickname)
                 Text(
                     text = "${lovedOne.name} (${lovedOne.nickname})",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )
@@ -330,7 +334,7 @@ private fun LovedOneCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = lovedOne.statusMessage,
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = lovedOne.statusColor,
                         fontWeight = FontWeight.Medium
                     )
@@ -368,7 +372,7 @@ fun CareNavigationBar(
                 )
             },
             label = {
-                Text("Home")
+                Text("Home", fontSize = 11.scaledSp())
             },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF9333EA),
@@ -388,7 +392,7 @@ fun CareNavigationBar(
                 )
             },
             label = {
-                Text("Chat")
+                Text("Chat", fontSize = 11.scaledSp())
             },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF9333EA),
@@ -408,7 +412,7 @@ fun CareNavigationBar(
                 )
             },
             label = {
-                Text("Profile")
+                Text("Profile", fontSize = 11.scaledSp())
             },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF9333EA),

@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.components
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.AlertStatus
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.AlertType
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.HealthAlert
@@ -71,7 +72,7 @@ fun AlertItem(alert: HealthAlert) {
                 ) {
                     Text(
                         text = alert.title,
-                        fontSize = 15.sp,
+                        fontSize = 15.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF111827)
                     )
@@ -81,7 +82,7 @@ fun AlertItem(alert: HealthAlert) {
                 
                 Text(
                     text = alert.value,
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF374151)
                 )
@@ -98,7 +99,7 @@ fun AlertItem(alert: HealthAlert) {
                     )
                     Text(
                         text = timeFormatter.format(alert.timestamp),
-                        fontSize = 12.sp,
+                        fontSize = 12.scaledSp(),
                         color = Color(0xFF9CA3AF)
                     )
                 }
@@ -133,7 +134,7 @@ private fun StatusChip(status: AlertStatus) {
     ) {
         Text(
             text = text,
-            fontSize = 11.sp,
+            fontSize = 11.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = textColor,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

@@ -1,10 +1,6 @@
 package com.alvin.pulselink.presentation.senior.settings
 
-enum class FontSize {
-    STANDARD,
-    LARGE,
-    EXTRA_LARGE
-}
+import com.alvin.pulselink.data.local.FontSize
 
 data class SettingsUiState(
     val fontSize: FontSize = FontSize.STANDARD,

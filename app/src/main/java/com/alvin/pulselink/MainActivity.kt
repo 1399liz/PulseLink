@@ -6,9 +6,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.rememberNavController
+import com.alvin.pulselink.data.local.FontSizePreferencesManager
+import com.alvin.pulselink.presentation.common.theme.FontSizeProvider
 import com.alvin.pulselink.presentation.nav.AppNavigation
 import com.alvin.pulselink.ui.theme.PulseLinkTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -33,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.compose.ui.text.font.FontWeight
 import com.alvin.pulselink.ui.theme.*
 import androidx.compose.material.icons.Icons
@@ -41,16 +45,22 @@ import androidx.compose.material.icons.outlined.*
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    
+    @Inject
+    lateinit var fontSizePreferencesManager: FontSizePreferencesManager
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             PulseLinkTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    MainApp()
+                FontSizeProvider(fontSizeManager = fontSizePreferencesManager) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        MainApp()
+                    }
                 }
             }
         }
@@ -103,7 +113,7 @@ fun HeaderSection() {
         Column {
             Text(
                 text = stringResource(R.string.greeting_hello),
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 lineHeight = 40.sp
@@ -111,7 +121,7 @@ fun HeaderSection() {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.greeting_subtitle),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = TextSecondary
             )
         }
@@ -213,7 +223,7 @@ fun FeatureCard(
             Column {
                 Text(
                     text = title,
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     lineHeight = 24.sp
@@ -221,7 +231,7 @@ fun FeatureCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = subtitle,
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }

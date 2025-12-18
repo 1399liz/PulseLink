@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.dashboard.CareNavigationBar
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +115,7 @@ fun CaregiverProfileScreen(
                     
                     Text(
                         text = uiState.userName,
-                        fontSize = 28.sp,
+                        fontSize = 28.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -127,7 +128,7 @@ fun CaregiverProfileScreen(
                         } else {
                             "Caregiver Account · Managing\n${uiState.managedMembersCount} members"
                         },
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color.White.copy(alpha = 0.9f),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
@@ -152,7 +153,7 @@ fun CaregiverProfileScreen(
                 ) {
                     Text(
                         text = "Care Overview",
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2C3E50)
                     )
@@ -284,7 +285,7 @@ fun CaregiverProfileScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Text(
                             text = "Log Out",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFFEF4444)
                         )
@@ -324,13 +325,13 @@ private fun OverviewItem(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = if (isLoading) "-" else count.toString(),
-            fontSize = 28.sp,
+            fontSize = 28.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Text(
             text = label,
-            fontSize = 13.sp,
+            fontSize = 13.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -377,7 +378,7 @@ private fun ProfileMenuItem(
                     ) {
                         Text(
                             text = if (badgeCount > 9) "9+" else badgeCount.toString(),
-                            fontSize = 10.sp
+                            fontSize = 10.scaledSp()
                         )
                     }
                 }
@@ -388,7 +389,7 @@ private fun ProfileMenuItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF2C3E50)
                 )
@@ -396,7 +397,7 @@ private fun ProfileMenuItem(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = subtitle,
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF8B5CF6)
                     )
                 }

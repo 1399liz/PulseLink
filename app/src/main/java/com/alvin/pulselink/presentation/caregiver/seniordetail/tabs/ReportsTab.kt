@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.DailyReportView
@@ -128,7 +129,7 @@ private fun ViewToggleButton(
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }

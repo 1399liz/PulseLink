@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alvin.pulselink.data.local.FontSize
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 /**
  * 子女端设置页面
@@ -58,7 +60,7 @@ fun CareSettingsScreen(
                 title = {
                     Text(
                         text = "Settings",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -86,6 +88,66 @@ fun CareSettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Display Settings 标题
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TextFields,
+                    contentDescription = null,
+                    tint = Color(0xFF448AFF),
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = "Display",
+                    fontSize = 20.scaledSp(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF2C3E50)
+                )
+            }
+            
+            // Font Size Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Font Size",
+                        fontSize = 16.scaledSp(),
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF5F6F7E)
+                    )
+                    
+                    // Font Size Options
+                    FontSizeOption(
+                        label = "Standard",
+                        isSelected = uiState.fontSize == FontSize.STANDARD,
+                        onClick = { viewModel.setFontSize(FontSize.STANDARD) }
+                    )
+                    
+                    FontSizeOption(
+                        label = "Large",
+                        isSelected = uiState.fontSize == FontSize.LARGE,
+                        onClick = { viewModel.setFontSize(FontSize.LARGE) }
+                    )
+                    
+                    FontSizeOption(
+                        label = "Extra Large",
+                        isSelected = uiState.fontSize == FontSize.EXTRA_LARGE,
+                        onClick = { viewModel.setFontSize(FontSize.EXTRA_LARGE) }
+                    )
+                }
+            }
+            
             // Account & Security 标题
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -512,5 +574,51 @@ private fun WarningListItem(text: String) {
             fontSize = 14.sp,
             color = Color(0xFF991B1B)
         )
+    }
+}
+
+@Composable
+private fun FontSizeOption(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) Color(0xFF8B5CF6) else Color(0xFFF9FAFB)
+        ),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.TextFields,
+                contentDescription = null,
+                tint = if (isSelected) Color.White else Color(0xFF5F6F7E),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = label,
+                fontSize = 16.scaledSp(),
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isSelected) Color.White else Color(0xFF2C3E50),
+                modifier = Modifier.weight(1f)
+            )
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }

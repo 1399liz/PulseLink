@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.linkguard
+﻿package com.alvin.pulselink.presentation.caregiver.linkguard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -63,13 +64,13 @@ fun FamilyRequestsScreen(
                     Column {
                         Text(
                             "Caregiver Requests",
-                            fontSize = 22.sp,
+                            fontSize = 22.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
                             "Approve or reject link requests",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = Color.White.copy(alpha = 0.9f)
                         )
                     }
@@ -145,14 +146,14 @@ private fun EmptyRequestsState() {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Pending Requests",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "You're all caught up! No link requests to review.",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -211,13 +212,13 @@ private fun RequestCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = request.requesterName,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Text(
                         text = request.requesterEmail,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF64748B)
                     )
                 }
@@ -245,19 +246,19 @@ private fun RequestCard(
                 ) {
                     Text(
                         text = "Requesting to link with:",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF7C3AED),
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = request.seniorName,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF6B21A8)
                     )
                     Text(
                         text = "(${request.relationship})",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color(0xFF7C3AED)
                     )
                 }
@@ -269,13 +270,13 @@ private fun RequestCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Message:",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF64748B)
                 )
                 Text(
                     text = "\"${request.message}\"",
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     color = Color(0xFF2C3E50),
                     lineHeight = 22.sp
                 )
@@ -286,7 +287,7 @@ private fun RequestCard(
             // Requested date
             Text(
                 text = request.requestedDate,
-                fontSize = 13.sp,
+                fontSize = 13.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
             
@@ -312,7 +313,7 @@ private fun RequestCard(
                     )
                     Text(
                         text = "Only approve if you know this person",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF92400E)
                     )
@@ -348,7 +349,7 @@ private fun RequestCard(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Reject",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -371,7 +372,7 @@ private fun RequestCard(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Approve",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 }

@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.auth
+﻿package com.alvin.pulselink.presentation.auth
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +13,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.presentation.nav.Role
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,7 +42,7 @@ fun RegisterForm(
         // Username/Name Field
         Text(
             text = if (isSenior) "Full Name" else "Username",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF2C3E50)
         )
@@ -78,7 +79,7 @@ fun RegisterForm(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Age",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF2C3E50)
                     )
@@ -99,7 +100,7 @@ fun RegisterForm(
                         isError = uiState.ageError != null,
                         supportingText = {
                             uiState.ageError?.let {
-                                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.scaledSp())
                             }
                         }
                     )
@@ -109,7 +110,7 @@ fun RegisterForm(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Gender",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF2C3E50)
                     )
@@ -140,7 +141,7 @@ fun RegisterForm(
                             isError = uiState.genderError != null,
                             supportingText = {
                                 uiState.genderError?.let {
-                                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.scaledSp())
                                 }
                             }
                         )
@@ -173,7 +174,7 @@ fun RegisterForm(
         // Email Field
         Text(
             text = "Email",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF2C3E50)
         )
@@ -205,7 +206,7 @@ fun RegisterForm(
         if (!isSenior) {
             Text(
                 text = "Phone Number",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF2C3E50)
             )
@@ -237,7 +238,7 @@ fun RegisterForm(
         // Password Field
         Text(
             text = "Password",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF2C3E50)
         )
@@ -269,7 +270,7 @@ fun RegisterForm(
         // Confirm Password Field
         Text(
             text = "Confirm Password",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF2C3E50)
         )
@@ -311,7 +312,7 @@ fun RegisterForm(
             )
             Text(
                 text = "I agree to the Privacy Policy\nand Terms of Service",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 color = Color(0xFF2C3E50),
                 lineHeight = 20.sp
             )
@@ -323,7 +324,7 @@ fun RegisterForm(
             Text(
                 text = error,
                 color = MaterialTheme.colorScheme.error,
-                fontSize = 14.sp
+                fontSize = 14.scaledSp()
             )
         }
         
@@ -349,7 +350,7 @@ fun RegisterForm(
             } else {
                 Text(
                     text = "Register",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -365,13 +366,13 @@ fun RegisterForm(
         ) {
             Text(
                 text = "Already have an account? ",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 color = Color(0xFF2C3E50)
             )
             TextButton(onClick = onNavigateToLogin) {
                 Text(
                     text = "Login",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = buttonColor
                 )

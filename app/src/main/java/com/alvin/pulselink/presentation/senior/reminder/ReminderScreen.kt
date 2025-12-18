@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,10 +120,10 @@ fun MedicationBatchCard(
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            // 大标题：该吃药了！
+            // 大标题：该吃药了�?
             Text(
                 text = "Time to Take Medicine!",
-                fontSize = 26.sp,
+                fontSize = 26.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -131,10 +132,10 @@ fun MedicationBatchCard(
             
             Spacer(modifier = Modifier.height(8.dp))
             
-            // 时间段标签
+            // 时间段标�?
             Text(
                 text = "${batch.timeLabel} Period (around ${batch.primaryTime})",
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 color = Color.Gray,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
@@ -152,7 +153,7 @@ fun MedicationBatchCard(
                 ) {
                     Text(
                         text = "Today's Medication List",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2C3E50)
                     )
@@ -192,7 +193,7 @@ fun MedicationBatchCard(
                 ) {
                     Text(
                         text = "Later",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -216,7 +217,7 @@ fun MedicationBatchCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Confirm",
-                        fontSize = 18.sp,
+                        fontSize = 18.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -264,13 +265,13 @@ fun MedicationCheckItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = medication.name,
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 fontWeight = FontWeight.SemiBold,
                 color = if (medication.isChecked) Color(0xFF2C3E50) else Color.Gray
             )
             Text(
                 text = "${medication.dosage} · ${medication.time}",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 color = Color.Gray
             )
         }
@@ -286,7 +287,7 @@ fun EmptyReminderState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // 大图标
+        // 大图�?
         Box(
             modifier = Modifier
                 .size(160.dp)
@@ -311,20 +312,20 @@ fun EmptyReminderState() {
         
         Spacer(modifier = Modifier.height(32.dp))
         
-        // 主标题
+        // 主标�?
         Text(
             text = "All Done!",
-            fontSize = 28.sp,
+            fontSize = 28.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         
         Spacer(modifier = Modifier.height(12.dp))
         
-        // 副标题
+        // 副标�?
         Text(
             text = "No medications to take right now\nKeep up the healthy lifestyle!",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             color = Color.Gray,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 24.sp
@@ -354,14 +355,14 @@ fun EmptyReminderState() {
                 Column {
                     Text(
                         text = "Reminder",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2C3E50)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "We'll notify you when there's a new medication reminder",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF616161)
                     )
                 }
@@ -416,7 +417,7 @@ fun MedicationReminderCard(
             // Title
             Text(
                 text = "Time to Take Medicine",
-                fontSize = 28.sp,
+                fontSize = 28.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -434,7 +435,7 @@ fun MedicationReminderCard(
                 ) {
                     Text(
                         text = "Medication",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color.Gray
                     )
                     
@@ -442,7 +443,7 @@ fun MedicationReminderCard(
                     
                     Text(
                         text = reminder.medicationName,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2C3E50)
                     )
@@ -456,13 +457,13 @@ fun MedicationReminderCard(
                         Column {
                             Text(
                                 text = "Dosage",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 color = Color.Gray
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = reminder.dosage,
-                                fontSize = 18.sp,
+                                fontSize = 18.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF2C3E50)
                             )
@@ -473,13 +474,13 @@ fun MedicationReminderCard(
                         ) {
                             Text(
                                 text = "Time",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 color = Color.Gray
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = reminder.time,
-                                fontSize = 18.sp,
+                                fontSize = 18.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF2C3E50)
                             )
@@ -517,7 +518,7 @@ fun MedicationReminderCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Can't Take\nNow",
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -546,7 +547,7 @@ fun MedicationReminderCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Taken",
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             fontWeight = FontWeight.SemiBold
                         )
                     }

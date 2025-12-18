@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.components.LoadingScreen
 import com.alvin.pulselink.presentation.common.components.SeniorIdQRDialog
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.ui.theme.PulseLinkTheme
 import com.alvin.pulselink.util.QRCodeGenerator
 
@@ -159,7 +160,7 @@ private fun UserProfileCard(uiState: ProfileUiState) {
                 // User Name
                 Text(
                     text = uiState.userName,
-                    fontSize = 32.sp,
+                    fontSize = 32.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -173,7 +174,7 @@ private fun UserProfileCard(uiState: ProfileUiState) {
                     } else {
                         "Loading..."
                     },
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     color = Color.White.copy(alpha = 0.9f)
                 )
             }
@@ -196,7 +197,7 @@ private fun HealthSummaryCard(uiState: ProfileUiState) {
         ) {
             Text(
                 text = "Today's Health Summary",
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -266,7 +267,7 @@ private fun HealthMetricCard(
             
             Text(
                 text = value,
-                fontSize = 24.sp,
+                fontSize = 24.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -275,7 +276,7 @@ private fun HealthMetricCard(
             
             Text(
                 text = label,
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF5F6F7E),
                 maxLines = 1
             )
@@ -346,7 +347,7 @@ private fun MenuSection(
                 
                 Text(
                     text = "Log Out",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFFE53935)
                 )
@@ -393,7 +394,7 @@ private fun MenuItemCard(
                 Column {
                     Text(
                         text = title,
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF2C3E50)
                     )
@@ -402,7 +403,7 @@ private fun MenuItemCard(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = subtitle,
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             color = Color(0xFF5F6F7E)
                         )
                     }
@@ -446,14 +447,14 @@ fun SeniorIdCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "My Older adult ID",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF6B7280),
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = seniorId,
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF111827)
                 )

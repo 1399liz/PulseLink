@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.auth
+﻿package com.alvin.pulselink.presentation.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.R
 import com.alvin.pulselink.ui.theme.PulseLinkTheme
 
@@ -78,7 +79,7 @@ fun WelcomeScreen(
                 // Welcome Text
                 Text(
                     text = stringResource(R.string.welcome_title),
-                    fontSize = 48.sp,
+                    fontSize = 48.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF2C3E50),
                     textAlign = TextAlign.Center
@@ -87,7 +88,7 @@ fun WelcomeScreen(
                 // Subtitle
                 Text(
                     text = stringResource(R.string.welcome_subtitle),
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF5F6F7E),
                     textAlign = TextAlign.Center
@@ -103,7 +104,7 @@ fun WelcomeScreen(
             ) {
                 Text(
                     text = stringResource(R.string.welcome_role_prompt),
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.Normal,
                     color = Color(0xFF5F6F7E),
                     textAlign = TextAlign.Center
@@ -143,7 +144,7 @@ fun WelcomeScreen(
             // Bottom hint text
             Text(
                 text = stringResource(R.string.welcome_choose_hint),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = Color(0xFF9CA3AF),
                 textAlign = TextAlign.Center
             )
@@ -202,14 +203,14 @@ fun RoleCard(
                 ) {
                     Text(
                         text = title,
-                        fontSize = 26.sp,  // ⭐ 稍微减小标题字体
+                        fontSize = 26.scaledSp(),  // ⭐ 稍微减小标题字体
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Spacer(modifier = Modifier.height(6.dp))  // ⭐ 增加间距
                     Text(
                         text = subtitle,
-                        fontSize = 14.sp,  // ⭐ 稍微减小副标题字体
+                        fontSize = 14.scaledSp(),  // ⭐ 稍微减小副标题字体
                         color = Color.White.copy(alpha = 0.95f),
                         lineHeight = 18.sp,  // ⭐ 调整行高
                         maxLines = 2  // ⭐ 限制最多2行

@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.AlertItem
@@ -63,7 +64,7 @@ fun AlertsTab(
                         filterType = AlertFilterType.ALL
                         viewModel.filterAlerts(AlertFilterType.ALL)
                     },
-                    label = { Text("All", fontSize = 13.sp) },
+                    label = { Text("All", fontSize = 13.scaledSp()) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.List,
@@ -85,7 +86,7 @@ fun AlertsTab(
                         filterType = AlertFilterType.BLOOD_PRESSURE
                         viewModel.filterAlerts(AlertFilterType.BLOOD_PRESSURE)
                     },
-                    label = { Text("Blood Pressure", fontSize = 13.sp) },
+                    label = { Text("Blood Pressure", fontSize = 13.scaledSp()) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Favorite,
@@ -107,7 +108,7 @@ fun AlertsTab(
                         filterType = AlertFilterType.HEART_RATE
                         viewModel.filterAlerts(AlertFilterType.HEART_RATE)
                     },
-                    label = { Text("Heart Rate", fontSize = 13.sp) },
+                    label = { Text("Heart Rate", fontSize = 13.scaledSp()) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.MonitorHeart,
@@ -129,7 +130,7 @@ fun AlertsTab(
                         filterType = AlertFilterType.MEDICATION
                         viewModel.filterAlerts(AlertFilterType.MEDICATION)
                     },
-                    label = { Text("Medication", fontSize = 13.sp) },
+                    label = { Text("Medication", fontSize = 13.scaledSp()) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Medication,
@@ -193,7 +194,7 @@ private fun EmptyAlertsView() {
         
         Text(
             text = "No Health Records Yet",
-            fontSize = 20.sp,
+            fontSize = 20.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6B7280)
         )
@@ -202,7 +203,7 @@ private fun EmptyAlertsView() {
         
         Text(
             text = "Health reports will appear here once the older adult starts logging data",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF9CA3AF),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )

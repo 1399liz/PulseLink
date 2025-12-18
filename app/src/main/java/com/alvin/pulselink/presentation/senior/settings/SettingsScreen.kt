@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alvin.pulselink.data.local.FontSize
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 /**
  * 老人端设置界面
@@ -48,7 +50,7 @@ fun SettingsScreen(
                 title = {
                     Text(
                         text = "Settings",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -146,7 +148,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Font Size",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF5F6F7E)
                     )
@@ -438,7 +440,7 @@ private fun FontSizeOption(
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = label,
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isSelected) Color.White else Color(0xFF2C3E50),
                 modifier = Modifier.weight(1f)

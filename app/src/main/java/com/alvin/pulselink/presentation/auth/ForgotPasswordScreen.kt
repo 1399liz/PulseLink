@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.auth
+﻿package com.alvin.pulselink.presentation.auth
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.R
@@ -165,7 +166,7 @@ private fun ForgotPasswordContent(
             // 标题
             Text(
                 text = stringResource(R.string.forgot_password_title),
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50),
                 textAlign = TextAlign.Center
@@ -176,7 +177,7 @@ private fun ForgotPasswordContent(
             // 说明文字
             Text(
                 text = stringResource(R.string.forgot_password_instruction),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = Color(0xFF5F6F7E),
                 textAlign = TextAlign.Center,
                 lineHeight = 24.sp
@@ -188,7 +189,7 @@ private fun ForgotPasswordContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.forgot_password_email_label),
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF2C3E50),
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -223,7 +224,7 @@ private fun ForgotPasswordContent(
                     Text(
                         text = errorMsg,
                         color = MaterialTheme.colorScheme.error,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -251,7 +252,7 @@ private fun ForgotPasswordContent(
                 } else {
                     Text(
                         text = stringResource(R.string.forgot_password_send_button),
-                        fontSize = 18.sp,
+                        fontSize = 18.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )
@@ -264,7 +265,7 @@ private fun ForgotPasswordContent(
             TextButton(onClick = onBackClick) {
                 Text(
                     text = stringResource(R.string.forgot_password_back_to_login),
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = uiConfig.buttonColor
                 )

@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.chat
+﻿package com.alvin.pulselink.presentation.caregiver.chat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.dashboard.CareDashboardViewModel
 import com.alvin.pulselink.presentation.caregiver.dashboard.LovedOne
@@ -72,13 +73,13 @@ fun CareChatScreen(
                 Column {
                     Text(
                         text = "Care Chat",
-                        fontSize = 28.sp,
+                        fontSize = 28.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Text(
                         text = "Select who to consult about",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                 }
@@ -89,7 +90,7 @@ fun CareChatScreen(
             // Instruction text
             Text(
                 text = "Choose a loved one to get their latest\nhealth updates",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = Color(0xFF6B7280),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
@@ -142,7 +143,7 @@ private fun EmptyChatState() {
 
         Text(
             text = "No Conversations Yet",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6B7280)
         )
@@ -151,7 +152,7 @@ private fun EmptyChatState() {
 
         Text(
             text = "Add loved ones to start conversations\nand check their health updates",
-            fontSize = 15.sp,
+            fontSize = 15.scaledSp(),
             color = Color(0xFF9CA3AF),
             textAlign = TextAlign.Center,
             lineHeight = 22.sp
@@ -176,7 +177,7 @@ private fun EmptyChatState() {
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Create or link an older adult account first",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF7C3AED),
                     fontWeight = FontWeight.Medium
                 )
@@ -228,7 +229,7 @@ private fun ChatLovedOneCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "${lovedOne.name} (${lovedOne.nickname})",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )

@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.tabs.ReportsTab
@@ -63,13 +64,13 @@ fun SeniorDetailScreen(
                         Column {
                             Text(
                                 text = seniorName,
-                                fontSize = 22.sp,
+                                fontSize = 22.scaledSp(),
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
                                 text = "Health Overview",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 color = Color.White.copy(alpha = 0.9f)
                             )
                         }
@@ -116,7 +117,7 @@ fun SeniorDetailScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Text("Reports", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("Reports", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
                             }
                         },
                         selectedContentColor = Color.White,
@@ -136,7 +137,7 @@ fun SeniorDetailScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Text("Alerts", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("Alerts", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
                             }
                         },
                         selectedContentColor = Color.White,
@@ -156,7 +157,7 @@ fun SeniorDetailScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
-                                Text("Reminders", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("Reminders", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
                             }
                         },
                         selectedContentColor = Color.White,

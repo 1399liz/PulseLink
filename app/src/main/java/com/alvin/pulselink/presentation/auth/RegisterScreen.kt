@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.auth
+﻿package com.alvin.pulselink.presentation.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.R
 import com.alvin.pulselink.domain.model.UserRole
@@ -117,7 +118,7 @@ fun RegisterScreen(
                 // 标题
                 Text(
                     text = stringResource(titleResId),
-                    fontSize = 32.sp,
+                    fontSize = 32.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
@@ -126,7 +127,7 @@ fun RegisterScreen(
             
             Text(
                 text = stringResource(R.string.register_create_account),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = colors.textSecondary
             )
             

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.domain.usecase.profile.ManagedSeniorInfo
@@ -63,14 +64,14 @@ fun ManageSeniorsScreen(
             title = {
                 Text(
                     text = errorState.title,
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = errorState.message,
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     lineHeight = 24.sp
                 )
             },
@@ -96,7 +97,7 @@ fun ManageSeniorsScreen(
                 title = {
                     Text(
                         text = "My Older adult Accounts",
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF111827)
                     )
@@ -216,7 +217,7 @@ private fun EmptyState() {
 
         Text(
             text = "No Older adult Accounts Yet",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6B7280)
         )
@@ -225,7 +226,7 @@ private fun EmptyState() {
 
         Text(
             text = "Create a new older adult account or link to an existing one to get started",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp)
@@ -243,7 +244,7 @@ private fun SeniorCard(
 ) {
     val profile = seniorInfo.profile
     val isCreator = profile.creatorId == currentUserId
-    // 检查是否是pending状态
+    // 检查是否是pending状�?
     val isPending = seniorInfo.relation.status == "pending"
     
     // Get avatar emoji based on avatarType
@@ -296,23 +297,23 @@ private fun SeniorCard(
                                 } else {
                                     profile.name
                                 },
-                                fontSize = 20.sp,
+                                fontSize = 20.scaledSp(),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF2C3E50)
                             )
 
                             Spacer(modifier = Modifier.width(8.dp))
 
-                            // 显示状态标签
+                            // 显示状态标�?
                             if (isPending) {
-                                // Pending状态标签
+                                // Pending状态标�?
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = Color(0xFFFEF3C7)
                                 ) {
                                     Text(
                                         text = "Pending Approval",
-                                        fontSize = 10.sp,
+                                        fontSize = 10.scaledSp(),
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFFD97706),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -326,7 +327,7 @@ private fun SeniorCard(
                                 ) {
                                     Text(
                                         text = if (isCreator) "Created" else "Linked",
-                                        fontSize = 10.sp,
+                                        fontSize = 10.scaledSp(),
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (isCreator) Color(0xFF16A34A) else Color(0xFF2563EB),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -354,13 +355,13 @@ private fun SeniorCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Older adult ID",
-                            fontSize = 11.sp,
+                            fontSize = 11.scaledSp(),
                             color = Color(0xFF6B7280)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = profile.id,
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF111827)
                         )
@@ -402,7 +403,7 @@ private fun SeniorCard(
             val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
             Text(
                 text = "Created: ${dateFormat.format(Date(profile.createdAt))}",
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
             
@@ -427,7 +428,7 @@ private fun SeniorCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Your link request is awaiting approval from the account creator.",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF92400E)
                         )
                     }
@@ -491,10 +492,10 @@ private fun SeniorCard(
                         Text("Delete Account")
                     }
                 } else if (isPending) {
-                    // Pending状态下不显示操作按钮
+                    // Pending状态下不显示操作按�?
                     Text(
                         text = "Waiting for approval",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF9CA3AF),
                         fontWeight = FontWeight.Medium
                     )
@@ -532,9 +533,9 @@ private fun StatCard(label: String, value: Int) {
         border = BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(text = label, fontSize = 12.sp, color = Color(0xFF6B7280))
+            Text(text = label, fontSize = 12.scaledSp(), color = Color(0xFF6B7280))
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF111827))
+            Text(text = value.toString(), fontSize = 18.scaledSp(), fontWeight = FontWeight.Bold, color = Color(0xFF111827))
         }
     }
 }
@@ -554,8 +555,8 @@ private fun InfoChip(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Column {
-            Text(text = label, fontSize = 10.sp, color = Color(0xFF9CA3AF))
-            Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFF374151))
+            Text(text = label, fontSize = 10.scaledSp(), color = Color(0xFF9CA3AF))
+            Text(text = value, fontSize = 13.scaledSp(), fontWeight = FontWeight.Medium, color = Color(0xFF374151))
         }
     }
 }
@@ -583,14 +584,14 @@ private fun DeleteConfirmDialog(
             Text(
                 text = "Delete Older adult Account?",
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                fontSize = 20.scaledSp()
             )
         },
         text = {
             Column {
                 Text(
                     text = "Are you sure you want to delete the account for \"$seniorName\"?",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     color = Color(0xFF374151)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -602,14 +603,14 @@ private fun DeleteConfirmDialog(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = "⚠️ This action cannot be undone",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFDC2626)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "All data including health records and relationships will be permanently deleted.",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF991B1B)
                         )
                     }
@@ -655,14 +656,14 @@ private fun UnlinkConfirmDialog(
             Text(
                 text = "Unlink from Older adult?",
                 fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                fontSize = 20.scaledSp()
             )
         },
         text = {
             Column {
                 Text(
                     text = "Are you sure you want to unlink from \"$seniorName\"?",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     color = Color(0xFF374151)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -674,14 +675,14 @@ private fun UnlinkConfirmDialog(
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
                             text = "ℹ️ What will happen:",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFFD97706)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "• You will lose access to this older adult's health data\n• The older adult account will remain active\n• Other caregivers will not be affected",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF92400E),
                             lineHeight = 20.sp
                         )
