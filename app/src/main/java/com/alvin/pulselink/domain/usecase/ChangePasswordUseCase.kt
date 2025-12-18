@@ -3,40 +3,43 @@ package com.alvin.pulselink.domain.usecase
 import android.util.Log
 import com.alvin.pulselink.domain.repository.AuthRepository
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
-import com.alvin.pulselink.domain.repository.SeniorProfileRepository
 import javax.inject.Inject
 
 /**
  * 修改密码用例
  * 
  * 协调多个 Repository 完成密码修改：
- * 1. AuthRepository: 修改 Firebase Authentication 密码
- * 2. SeniorProfileRepository: 更新 senior_profiles 中的密码字段
- * 3. CaregiverRelationRepository: 更新所有 caregiver_relations 中的密码字段
+ * 1. AuthRepository: 修改 Firebase Authentication 密码（核心）
+ * 2. CaregiverRelationRepository: 更新 caregiver_relations 中的 virtualAccountPassword（用于 QR 码显示）
+ * 
+ * 注意：密码不存储在 senior_profiles 中，只存储在 Firebase Auth
  */
 class ChangePasswordUseCase @Inject constructor(
     private val authRepository: AuthRepository,
-    private val seniorProfileRepository: SeniorProfileRepository,
     private val caregiverRelationRepository: CaregiverRelationRepository
 ) {
     companion object {
         private const val TAG = "ChangePasswordUseCase"
     }
     
-    suspend operator fun invoke(newPassword: String): Result<Unit> {
-        // Validate password
+    suspend operator fun invoke(currentPassword: String?, newPassword: String): Result<Unit> {
+        // Validate passwords
         if (newPassword.isBlank()) {
-            return Result.failure(Exception("Password cannot be empty"))
+            return Result.failure(Exception("New password cannot be empty"))
         }
         
         if (newPassword.length < 8) {
             return Result.failure(Exception("Password must be at least 8 characters"))
         }
         
+        if (currentPassword != null && currentPassword == newPassword) {
+            return Result.failure(Exception("New password must be different from current password"))
+        }
+        
         return try {
-            // Step 1: Change Firebase Authentication password
+            // Step 1: Change Firebase Authentication password with reauthentication
             Log.d(TAG, "Step 1: Changing Firebase Auth password")
-            authRepository.changePassword(newPassword).getOrThrow()
+            authRepository.changePassword(currentPassword, newPassword).getOrThrow()
             
             // Step 2: Get current user's info
             val currentUser = authRepository.getCurrentUser()
@@ -58,21 +61,14 @@ class ChangePasswordUseCase @Inject constructor(
             }
             
             val seniorId = currentUser.id
-            Log.d(TAG, "Senior user detected, updating password in Firestore for seniorId=$seniorId")
+            Log.d(TAG, "Senior user detected, updating password in caregiver_relations for seniorId=$seniorId")
             
-            // Step 4: Update password in senior_profiles
-            Log.d(TAG, "Step 2: Updating password in senior_profiles")
-            seniorProfileRepository.updatePassword(seniorId, newPassword)
-                .onSuccess { Log.d(TAG, "senior_profiles password updated successfully") }
-                .onFailure { e -> Log.e(TAG, "Failed to update senior_profiles password: ${e.message}", e) }
-            
-            // Step 5: Update password in caregiver_relations
-            Log.d(TAG, "Step 3: Updating password in caregiver_relations")
+            // Step 4: Update password in caregiver_relations (for QR code display)
             caregiverRelationRepository.updateSeniorPassword(seniorId, newPassword)
                 .onSuccess { Log.d(TAG, "caregiver_relations password updated successfully") }
                 .onFailure { e -> Log.e(TAG, "Failed to update caregiver_relations password: ${e.message}", e) }
             
-            Log.d(TAG, "Password changed successfully for all data sources")
+            Log.d(TAG, "Password changed successfully")
             Result.success(Unit)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to change password", e)

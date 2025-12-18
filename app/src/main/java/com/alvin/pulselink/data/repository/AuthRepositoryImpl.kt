@@ -1,5 +1,6 @@
 package com.alvin.pulselink.data.repository
 
+import android.util.Log
 import com.alvin.pulselink.core.constants.AuthConstants
 import com.alvin.pulselink.data.local.LocalDataSource
 import com.alvin.pulselink.domain.model.User
@@ -18,6 +19,10 @@ class AuthRepositoryImpl @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val localDataSource: LocalDataSource
 ) : AuthRepository {
+    
+    companion object {
+        private const val TAG = "AuthRepositoryImpl"
+    }
     
     /**
      * 登录（支持邮箱或 Senior ID）
@@ -533,48 +538,55 @@ class AuthRepositoryImpl @Inject constructor(
     
     /**
      * 修改密码
+     * @param currentPassword 当前密码（可选）。如果提供，用于重新认证；如果为null，使用内存中保存的凭证
+     * @param newPassword 新密码
      */
-    override suspend fun changePassword(newPassword: String): Result<Unit> {
+    override suspend fun changePassword(currentPassword: String?, newPassword: String): Result<Unit> {
         return try {
             val user = firebaseAuth.currentUser 
                 ?: throw Exception("No user logged in")
             
-            val userId = user.uid
+            val userEmail = user.email ?: throw Exception("User email not found")
+            Log.d(TAG, "changePassword: email=$userEmail, hasCurrentPassword=${currentPassword != null}")
             
-            // 尝试修改密码
+            // 重新认证（使用提供的密码或内存中的凭证）
+            try {
+                val passwordForAuth = currentPassword ?: this.currentPassword
+                
+                if (passwordForAuth == null) {
+                    Log.e(TAG, "No password available for reauthentication")
+                    throw Exception("Authentication required. Please log out and log in again.")
+                }
+                
+                Log.d(TAG, "Reauthenticating with ${if (currentPassword != null) "provided" else "saved"} password")
+                val credential = com.google.firebase.auth.EmailAuthProvider
+                    .getCredential(userEmail, passwordForAuth)
+                user.reauthenticate(credential).await()
+                Log.d(TAG, "Reauthentication successful")
+            } catch (e: Exception) {
+                Log.e(TAG, "Reauthentication failed: ${e.message}", e)
+                if (currentPassword != null) {
+                    throw Exception("Current password is incorrect")
+                } else {
+                    throw Exception("Authentication failed. Please log out and log in again.")
+                }
+            }
+            
+            // 重新认证成功后修改密码
             try {
                 user.updatePassword(newPassword).await()
+                Log.d(TAG, "Password updated successfully")
                 
-                // 修改成功后，更新保存的密码凭证
-                currentEmail?.let { email ->
-                    currentPassword = newPassword
-                }
+                // 更新内存中保存的密码凭证
+                this.currentPassword = newPassword
                 
                 Result.success(Unit)
             } catch (e: Exception) {
-                // 如果是需要重新认证的错误，尝试自动重新认证
-                if (e.message?.contains("requires recent authentication") == true) {
-                    // 使用保存的凭证重新认证
-                    if (currentEmail != null && currentPassword != null) {
-                        val credential = com.google.firebase.auth.EmailAuthProvider
-                            .getCredential(currentEmail!!, currentPassword!!)
-                        user.reauthenticate(credential).await()
-                        
-                        // 重新认证后再次尝试修改密码
-                        user.updatePassword(newPassword).await()
-                        
-                        // 修改成功后，更新保存的密码凭证
-                        currentPassword = newPassword
-                        
-                        Result.success(Unit)
-                    } else {
-                        throw Exception("Authentication required. Please log out and log in again.")
-                    }
-                } else {
-                    throw e
-                }
+                Log.e(TAG, "Password update failed: ${e.message}", e)
+                throw Exception("Failed to update password: ${e.message}")
             }
         } catch (e: Exception) {
+            Log.e(TAG, "changePassword failed", e)
             Result.failure(e)
         }
     }

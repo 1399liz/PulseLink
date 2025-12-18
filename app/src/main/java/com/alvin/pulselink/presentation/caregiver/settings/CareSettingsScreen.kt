@@ -211,6 +211,66 @@ fun CareSettingsScreen(
                             modifier = Modifier.padding(top = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
+                            // Success Message
+                            uiState.successMessage?.let { message ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color(0xFFD1FAE5)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF059669)
+                                        )
+                                        Text(
+                                            text = message,
+                                            fontSize = 14.sp,
+                                            color = Color(0xFF059669)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Error Message
+                            uiState.errorMessage?.let { message ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color(0xFFFEE2E2)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Error,
+                                            contentDescription = null,
+                                            tint = Color(0xFFDC2626)
+                                        )
+                                        Text(
+                                            text = message,
+                                            fontSize = 14.sp,
+                                            color = Color(0xFFDC2626)
+                                        )
+                                    }
+                                }
+                            }
+                            
                             // New Password
                             Text(
                                 text = "New Password",
@@ -539,21 +599,6 @@ fun CareSettingsScreen(
             containerColor = Color.White,
             shape = RoundedCornerShape(16.dp)
         )
-    }
-    
-    // Success/Error Snackbar
-    uiState.successMessage?.let { message ->
-        LaunchedEffect(message) {
-            // Show success message
-            // You can use SnackbarHostState here if needed
-        }
-    }
-    
-    uiState.errorMessage?.let { message ->
-        LaunchedEffect(message) {
-            // Show error message
-            // You can use SnackbarHostState here if needed
-        }
     }
 }
 

@@ -92,11 +92,11 @@ class CareSettingsViewModel @Inject constructor(
         
         if (hasError) return
         
-        // Proceed with password change
+        // Proceed with password change (using saved credentials for reauthentication)
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             
-            changePasswordUseCase(newPassword)
+            changePasswordUseCase(null, newPassword)
                 .onSuccess {
                     _uiState.update { it.copy(
                         isLoading = false,
@@ -104,6 +104,9 @@ class CareSettingsViewModel @Inject constructor(
                         newPassword = "",
                         confirmPassword = ""
                     ) }
+                    // Clear success message after 3 seconds
+                    kotlinx.coroutines.delay(3000)
+                    _uiState.update { it.copy(successMessage = null) }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(

@@ -108,11 +108,11 @@ class SettingsViewModel @Inject constructor(
         
         if (hasError) return
         
-        // Proceed with password change
+        // Proceed with password change (using saved credentials)
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             
-            changePasswordUseCase(newPassword)
+            changePasswordUseCase(null, newPassword)
                 .onSuccess {
                     _uiState.update { 
                         it.copy(
