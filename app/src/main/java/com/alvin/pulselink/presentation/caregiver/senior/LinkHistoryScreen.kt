@@ -252,7 +252,7 @@ private fun HistoryCard(item: LinkHistoryItem) {
                     // Avatar emoji
                     Text(
                         text = avatarEmoji,
-                        fontSize = 40.scaledSp(),
+                        fontSize = 40.sp,
                         modifier = Modifier
                             .size(56.dp)
                             .background(

@@ -92,9 +92,9 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "管理护理者的访问权限和审批权限",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF5F6F7E),
-                        lineHeight = 20.sp
+                        lineHeight = 20.scaledSp()
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -128,7 +128,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = "管理护理者权限",
-                                    fontSize = 16.sp,
+                                    fontSize = 16.scaledSp(),
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF2C3E50)
                                 )
@@ -243,7 +243,7 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Clear Chat History",
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFFE53935)
                             )
@@ -311,7 +311,7 @@ fun SettingsScreen(
                     // Title
                     Text(
                         text = "Clear Chat History?",
-                        fontSize = 22.sp,
+                        fontSize = 22.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50),
                         textAlign = TextAlign.Center
@@ -322,10 +322,10 @@ fun SettingsScreen(
                     // Description
                     Text(
                         text = "This will permanently delete all your chat messages. This action cannot be undone.",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color(0xFF6B7280),
                         textAlign = TextAlign.Center,
-                        lineHeight = 24.sp
+                        lineHeight = 24.scaledSp()
                     )
                 }
             },
@@ -352,7 +352,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = "Clear",
-                            fontSize = 17.sp,
+                            fontSize = 17.scaledSp(),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -373,7 +373,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 17.sp,
+                            fontSize = 17.scaledSp(),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -413,7 +413,7 @@ private fun SettingsSection(
             }
             Text(
                 text = title,
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )

@@ -272,7 +272,7 @@ private fun LinkedSeniorCard(senior: SeniorProfile) {
                     // Avatar emoji
                     Text(
                         text = avatarEmoji,
-                        fontSize = 40.scaledSp(),
+                        fontSize = 40.sp,
                         modifier = Modifier
                             .size(56.dp)
                             .background(
@@ -673,7 +673,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                 ) {
                     Text(
                         text = avatarEmoji,
-                        fontSize = 40.scaledSp(),
+                        fontSize = 40.sp,
                         color = Color.Unspecified
                     )
                 }

@@ -111,7 +111,7 @@ private fun ViewToggleButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) Color(0xFF8B5CF6) else Color.White,
             contentColor = if (selected) Color.White else Color(0xFF64748B)
@@ -119,7 +119,8 @@ private fun ViewToggleButton(
         shape = RoundedCornerShape(12.dp),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = if (selected) 4.dp else 2.dp
-        )
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -130,7 +131,8 @@ private fun ViewToggleButton(
         Text(
             text = text,
             fontSize = 14.scaledSp(),
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }

@@ -68,13 +68,16 @@ fun AlertItem(alert: HealthAlert) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     Text(
                         text = alert.title,
                         fontSize = 15.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF111827)
+                        color = Color(0xFF111827),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .padding(end = 8.dp)
                     )
                     
                     StatusChip(status = alert.status)
@@ -130,14 +133,16 @@ private fun StatusChip(status: AlertStatus) {
     
     Surface(
         color = bgColor,
-        shape = RoundedCornerShape(6.dp)
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.wrapContentWidth()
     ) {
         Text(
             text = text,
             fontSize = 11.scaledSp(),
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             color = textColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            maxLines = 1
         )
     }
 }

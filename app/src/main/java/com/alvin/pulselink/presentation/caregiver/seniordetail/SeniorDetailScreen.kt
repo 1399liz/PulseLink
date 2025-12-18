@@ -108,17 +108,19 @@ fun SeniorDetailScreen(
                         selected = selectedTabIndex == 0,
                         onClick = { selectedTabIndex = 0 },
                         text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Description,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text("Reports", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
-                            }
+                            Text(
+                                "Reports",
+                                fontSize = 14.scaledSp(),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Description,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                         },
                         selectedContentColor = Color.White,
                         unselectedContentColor = Color.White.copy(alpha = 0.7f)
@@ -128,17 +130,19 @@ fun SeniorDetailScreen(
                         selected = selectedTabIndex == 1,
                         onClick = { selectedTabIndex = 1 },
                         text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text("Alerts", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
-                            }
+                            Text(
+                                "Alerts",
+                                fontSize = 14.scaledSp(),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Notifications,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                         },
                         selectedContentColor = Color.White,
                         unselectedContentColor = Color.White.copy(alpha = 0.7f)
@@ -148,17 +152,19 @@ fun SeniorDetailScreen(
                         selected = selectedTabIndex == 2,
                         onClick = { selectedTabIndex = 2 },
                         text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text("Reminders", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
-                            }
+                            Text(
+                                "Reminders",
+                                fontSize = 14.scaledSp(),
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                         },
                         selectedContentColor = Color.White,
                         unselectedContentColor = Color.White.copy(alpha = 0.7f)

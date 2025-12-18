@@ -161,7 +161,7 @@ fun CareSettingsScreen(
                 )
                 Text(
                     text = "Account & Security",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )
@@ -187,7 +187,7 @@ fun CareSettingsScreen(
                     ) {
                         Text(
                             text = "Change My Password",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -234,7 +234,7 @@ fun CareSettingsScreen(
                                         )
                                         Text(
                                             text = message,
-                                            fontSize = 14.sp,
+                                            fontSize = 14.scaledSp(),
                                             color = Color(0xFF059669)
                                         )
                                     }
@@ -264,7 +264,7 @@ fun CareSettingsScreen(
                                         )
                                         Text(
                                             text = message,
-                                            fontSize = 14.sp,
+                                            fontSize = 14.scaledSp(),
                                             color = Color(0xFFDC2626)
                                         )
                                     }
@@ -274,7 +274,7 @@ fun CareSettingsScreen(
                             // New Password
                             Text(
                                 text = "New Password",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF64748B)
                             )
@@ -318,14 +318,14 @@ fun CareSettingsScreen(
                                 Text(
                                     text = error,
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 12.sp
+                                    fontSize = 12.scaledSp()
                                 )
                             }
                             
                             // Confirm New Password
                             Text(
                                 text = "Confirm New Password",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF64748B)
                             )
@@ -369,7 +369,7 @@ fun CareSettingsScreen(
                                 Text(
                                     text = error,
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 12.sp
+                                    fontSize = 12.scaledSp()
                                 )
                             }
                             
@@ -394,7 +394,7 @@ fun CareSettingsScreen(
                                 } else {
                                     Text(
                                         text = "Change Password",
-                                        fontSize = 16.sp,
+                                        fontSize = 16.scaledSp(),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -424,7 +424,7 @@ fun CareSettingsScreen(
                     ) {
                         Text(
                             text = "Delete Account",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -472,7 +472,7 @@ fun CareSettingsScreen(
                                         )
                                         Text(
                                             text = "Warning: This action is permanent!",
-                                            fontSize = 16.sp,
+                                            fontSize = 16.scaledSp(),
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFFDC2626)
                                         )
@@ -480,7 +480,7 @@ fun CareSettingsScreen(
                                     
                                     Text(
                                         text = "Deleting your account will:",
-                                        fontSize = 14.sp,
+                                        fontSize = 14.scaledSp(),
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF991B1B)
                                     )
@@ -512,7 +512,7 @@ fun CareSettingsScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Delete My Account",
-                                    fontSize = 16.sp,
+                                    fontSize = 16.scaledSp(),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -541,9 +541,9 @@ fun CareSettingsScreen(
                     )
                     Text(
                         text = "For account security, we recommend using a strong password with at least 8 characters, including uppercase, lowercase, numbers, and special characters.",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF1E40AF),
-                        lineHeight = 20.sp
+                        lineHeight = 20.scaledSp()
                     )
                 }
             }
@@ -565,15 +565,15 @@ fun CareSettingsScreen(
             title = {
                 Text(
                     text = "Delete Account?",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Are you absolutely sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.",
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    fontSize = 14.scaledSp(),
+                    lineHeight = 20.scaledSp()
                 )
             },
             confirmButton = {
@@ -610,13 +610,13 @@ private fun WarningListItem(text: String) {
     ) {
         Text(
             text = "•",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF991B1B)
         )
         Text(
             text = text,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF991B1B)
         )
     }

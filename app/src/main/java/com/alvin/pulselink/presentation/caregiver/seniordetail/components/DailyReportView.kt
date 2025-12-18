@@ -325,43 +325,39 @@ private fun HealthMetricCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(iconColor.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(iconColor.copy(alpha = 0.1f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 14.scaledSp(),
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF6B7280)
-                    )
-                    Text(
-                        text = metric.value,
-                        fontSize = 22.scaledSp(),
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 14.scaledSp(),
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF6B7280)
+                )
+                Text(
+                    text = metric.value,
+                    fontSize = 22.scaledSp(),
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF111827)
+                )
             }
             
             StatusBadge(status = metric.status)
@@ -380,11 +376,12 @@ private fun StatusBadge(status: MetricStatus) {
     
     Surface(
         color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(6.dp)
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.wrapContentWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -395,8 +392,9 @@ private fun StatusBadge(status: MetricStatus) {
             Text(
                 text = text,
                 fontSize = 12.scaledSp(),
-                fontWeight = FontWeight.Medium,
-                color = color
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                maxLines = 1
             )
         }
     }
