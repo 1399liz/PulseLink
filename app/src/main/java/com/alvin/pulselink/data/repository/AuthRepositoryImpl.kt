@@ -173,6 +173,9 @@ class AuthRepositoryImpl @Inject constructor(
                 }
             }
 
+            // 保存登录凭证（用于后续的重新认证）
+            saveCurrentCredentials(loginEmail, password)
+
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -504,6 +507,9 @@ class AuthRepositoryImpl @Inject constructor(
         localDataSource.clearUser()
         // 登出 Firebase
         firebaseAuth.signOut()
+        // 清除保存的凭证
+        currentEmail = null
+        currentPassword = null
     }
     
     /**
@@ -511,6 +517,18 @@ class AuthRepositoryImpl @Inject constructor(
      */
     override suspend fun isLoggedIn(): Boolean {
         return firebaseAuth.currentUser != null
+    }
+    
+    // 临时保存当前用户凭证（仅在内存中，用于重新认证）
+    private var currentEmail: String? = null
+    private var currentPassword: String? = null
+    
+    /**
+     * 保存当前登录凭证（用于重新认证）
+     */
+    override fun saveCurrentCredentials(email: String, password: String) {
+        currentEmail = email
+        currentPassword = password
     }
     
     /**
@@ -521,8 +539,41 @@ class AuthRepositoryImpl @Inject constructor(
             val user = firebaseAuth.currentUser 
                 ?: throw Exception("No user logged in")
             
-            user.updatePassword(newPassword).await()
-            Result.success(Unit)
+            val userId = user.uid
+            
+            // 尝试修改密码
+            try {
+                user.updatePassword(newPassword).await()
+                
+                // 修改成功后，更新保存的密码凭证
+                currentEmail?.let { email ->
+                    currentPassword = newPassword
+                }
+                
+                Result.success(Unit)
+            } catch (e: Exception) {
+                // 如果是需要重新认证的错误，尝试自动重新认证
+                if (e.message?.contains("requires recent authentication") == true) {
+                    // 使用保存的凭证重新认证
+                    if (currentEmail != null && currentPassword != null) {
+                        val credential = com.google.firebase.auth.EmailAuthProvider
+                            .getCredential(currentEmail!!, currentPassword!!)
+                        user.reauthenticate(credential).await()
+                        
+                        // 重新认证后再次尝试修改密码
+                        user.updatePassword(newPassword).await()
+                        
+                        // 修改成功后，更新保存的密码凭证
+                        currentPassword = newPassword
+                        
+                        Result.success(Unit)
+                    } else {
+                        throw Exception("Authentication required. Please log out and log in again.")
+                    }
+                } else {
+                    throw e
+                }
+            }
         } catch (e: Exception) {
             Result.failure(e)
         }

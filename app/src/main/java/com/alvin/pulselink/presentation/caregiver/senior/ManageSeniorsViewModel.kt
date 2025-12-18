@@ -451,21 +451,27 @@ class ManageSeniorsViewModel @Inject constructor(
             
             // 3. 作为创建者，从自己的关系中获取密码
             val relationId = CaregiverRelation.generateId(currentUserId, seniorProfileId)
+            Log.d(TAG, "getSeniorCredentials: Looking for relationId=$relationId")
+            
             val relationDoc = firestore.collection("caregiver_relations")
                 .document(relationId)
                 .get()
                 .await()
             
             if (!relationDoc.exists()) {
+                Log.e(TAG, "getSeniorCredentials: Relation not found for relationId=$relationId")
                 return Result.failure(Exception("未找到关系记录"))
             }
             
             val password = relationDoc.getString("virtualAccountPassword")
+            Log.d(TAG, "getSeniorCredentials: Retrieved password=$password for relationId=$relationId")
             
             if (password.isNullOrBlank()) {
+                Log.e(TAG, "getSeniorCredentials: Password is null or blank for relationId=$relationId")
                 return Result.failure(Exception("密码数据缺失，请尝试重新创建账号"))
             }
             
+            Log.d(TAG, "getSeniorCredentials: Successfully retrieved credentials")
             Result.success(Pair(seniorProfileId, password))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to get senior credentials", e)

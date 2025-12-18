@@ -46,6 +46,9 @@ interface AuthRepository {
     // 修改密码
     suspend fun changePassword(newPassword: String): Result<Unit>
     
+    // 保存当前登录凭证（用于重新认证）
+    fun saveCurrentCredentials(email: String, password: String)
+    
     // 删除账户
     suspend fun deleteAccount(): Result<Unit>
 }
