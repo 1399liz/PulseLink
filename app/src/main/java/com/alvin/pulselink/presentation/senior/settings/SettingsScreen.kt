@@ -43,10 +43,12 @@ fun SettingsScreen(
     onNavigateToPermissionManagement: () -> Unit = {}, // ⭐ 新增权限管理导航
     onNavigateHome: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
+    onAccountDeleted: () -> Unit = {} // 添加账户删除回调
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showClearChatDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -271,7 +273,154 @@ fun SettingsScreen(
                     onChangePassword = viewModel::changePassword
                 )
             }
+
+            // Delete Account Section
+            SettingsSection(
+                icon = Icons.Default.Warning,
+                iconColor = Color(0xFFEF4444),
+                title = "Delete Account"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // 警告信息
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFFEF2F2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFECACA))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = Color(0xFFDC2626),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = "Warning: This action is permanent!",
+                                    fontSize = 16.scaledSp(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFDC2626)
+                                )
+                            }
+                            
+                            Spacer(modifier = Modifier.height(8.dp))
+                            
+                            Text(
+                                text = "Deleting your account will:",
+                                fontSize = 14.scaledSp(),
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF991B1B)
+                            )
+                            
+                            Spacer(modifier = Modifier.height(4.dp))
+                            
+                            // 列出删除的内容
+                            listOf(
+                                "Remove all your personal data",
+                                "Delete all caregiver connections",
+                                "Erase all health records and reports",
+                                "Cannot be undone or recovered"
+                            ).forEach { item ->
+                                Row(
+                                    modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "•",
+                                        fontSize = 14.scaledSp(),
+                                        color = Color(0xFF991B1B)
+                                    )
+                                    Text(
+                                        text = item,
+                                        fontSize = 13.scaledSp(),
+                                        color = Color(0xFF991B1B),
+                                        lineHeight = 18.scaledSp()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Delete Button
+                    Button(
+                        onClick = { showDeleteAccountDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFEF4444)
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Delete My Account",
+                            fontSize = 16.scaledSp(),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    // Delete Account Confirmation Dialog
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = Color(0xFFDC2626),
+                    modifier = Modifier.size(48.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Delete Account?",
+                    fontSize = 20.scaledSp(),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Are you absolutely sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.",
+                    fontSize = 14.scaledSp(),
+                    lineHeight = 20.scaledSp()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        viewModel.deleteAccount {
+                            onAccountDeleted()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFDC2626)
+                    )
+                ) {
+                    Text("Yes, Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text("Cancel", color = Color(0xFF64748B))
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp)
+        )
     }
 
     // Clear Chat History Confirmation Dialog

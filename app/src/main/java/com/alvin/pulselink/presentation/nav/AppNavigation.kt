@@ -295,7 +295,12 @@ fun AppNavigation(
                 onNavigateToPermissionManagement = { navController.navigate(Screen.PermissionManagement.route) }, // ⭐ 添加权限管理导航
                 onNavigateHome = { navController.navigate(Screen.SeniorHome.route) },
                 onNavigateToAssistant = { navController.navigate(Screen.VoiceAssistant.route) },
-                onNavigateToProfile = { navController.navigate(Screen.SeniorProfile.route) }
+                onNavigateToProfile = { navController.navigate(Screen.SeniorProfile.route) },
+                onAccountDeleted = {
+                    navController.navigate(Screen.Welcome.route) {
+                        popUpTo(Screen.SeniorHome.route) { inclusive = true }
+                    }
+                }
             )
         }
         

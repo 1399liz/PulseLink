@@ -70,6 +70,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFirebaseFunctions(): FirebaseFunctions {
+        // 指定区域为 us-central1，与 Cloud Function 部署区域一致
         return FirebaseFunctions.getInstance()
     }
     
@@ -98,9 +99,10 @@ object AppModule {
     fun provideAuthRepository(
         firebaseAuth: FirebaseAuth,
         firestore: FirebaseFirestore,
-        localDataSource: LocalDataSource
+        localDataSource: LocalDataSource,
+        functions: FirebaseFunctions
     ): AuthRepository {
-        return AuthRepositoryImpl(firebaseAuth, firestore, localDataSource)
+        return AuthRepositoryImpl(firebaseAuth, firestore, localDataSource, functions)
     }
     
     /**

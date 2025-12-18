@@ -17,7 +17,8 @@ import javax.inject.Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val localDataSource: LocalDataSource
+    private val localDataSource: LocalDataSource,
+    private val functions: com.google.firebase.functions.FirebaseFunctions
 ) : AuthRepository {
     
     companion object {
@@ -596,22 +597,45 @@ class AuthRepositoryImpl @Inject constructor(
      */
     override suspend fun deleteAccount(): Result<Unit> {
         return try {
-            val user = firebaseAuth.currentUser 
+            Log.d(TAG, "deleteAccount: Starting account deletion process")
+
+            val user = firebaseAuth.currentUser
                 ?: throw Exception("No user logged in")
+
+            Log.d(TAG, "deleteAccount: Current user UID=${user.uid}, Email=${user.email}")
+
+            // 调用 Cloud Function 删除账户（会自动根据用户角色删除相应数据）
+            // 使用注入的 functions 实例，它已经配置了 us-central1 区域
+            Log.d(TAG, "deleteAccount: Calling Cloud Function 'deleteUserAccount'")
             
-            val uid = user.uid
+            val callable = functions.getHttpsCallable("deleteUserAccount")
+            val result = callable.call().await()
+
+            Log.d(TAG, "deleteAccount: Cloud Function returned successfully. Result=${result.data}")
             
-            // 1. 删除 Firestore 中的用户数据
-            firestore.collection("users")
-                .document(uid)
-                .delete()
-                .await()
+            // 🚨【关键】服务端删除成功后，必须本地登出清理缓存
+            try {
+                firebaseAuth.signOut()
+                Log.d(TAG, "deleteAccount: Local sign out successful")
+            } catch (e: Exception) {
+                // 即使本地登出失败（极少见），也认为删除流程主要部分已完成
+                Log.w(TAG, "deleteAccount: Warning - Local sign out failed", e)
+            }
             
-            // 2. 删除 Firebase Authentication 账户
-            user.delete().await()
-            
+            Log.d(TAG, "Account deleted successfully")
             Result.success(Unit)
+            
+        } catch (e: com.google.firebase.functions.FirebaseFunctionsException) {
+            // 专门捕获 Cloud Function 的错误获取详细信息
+            Log.e(TAG, "Cloud Function Error Code: ${e.code}, Message: ${e.message}", e)
+            Log.e(TAG, "Cloud Function Error Details: ${e.details}")
+            Result.failure(e)
         } catch (e: Exception) {
+            Log.e(TAG, "Failed to delete account: ${e.message}", e)
+            Log.e(TAG, "Error type: ${e.javaClass.simpleName}")
+            if (e.cause != null) {
+                Log.e(TAG, "Caused by: ${e.cause?.message}", e.cause)
+            }
             Result.failure(e)
         }
     }

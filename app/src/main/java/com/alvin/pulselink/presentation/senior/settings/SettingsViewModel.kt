@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.alvin.pulselink.data.local.FontSize
 import com.alvin.pulselink.data.local.FontSizePreferencesManager
 import com.alvin.pulselink.domain.usecase.ChangePasswordUseCase
+import com.alvin.pulselink.domain.usecase.DeleteAccountUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val fontSizePreferencesManager: FontSizePreferencesManager,
-    private val changePasswordUseCase: ChangePasswordUseCase
+    private val changePasswordUseCase: ChangePasswordUseCase,
+    private val deleteAccountUseCase: DeleteAccountUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -133,6 +135,31 @@ class SettingsViewModel @Inject constructor(
                             errorMessage = error.message ?: "Failed to change password"
                         ) 
                     }
+                }
+        }
+    }
+
+    fun deleteAccount(onSuccess: () -> Unit) {
+        android.util.Log.d("SettingsViewModel", "deleteAccount called - starting deletion process")
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            android.util.Log.d("SettingsViewModel", "UI state updated to loading")
+            
+            deleteAccountUseCase()
+                .onSuccess {
+                    android.util.Log.d("SettingsViewModel", "Account deletion successful")
+                    _uiState.update { it.copy(
+                        isLoading = false,
+                        successMessage = "Account deleted successfully"
+                    ) }
+                    onSuccess()
+                }
+                .onFailure { error ->
+                    android.util.Log.e("SettingsViewModel", "Account deletion failed: ${error.message}", error)
+                    _uiState.update { it.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Failed to delete account"
+                    ) }
                 }
         }
     }

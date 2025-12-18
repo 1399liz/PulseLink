@@ -15,6 +15,9 @@ export { transcribeAudio } from "./transcribe";
 // 导出语音消息自动处理函数
 export { onNewChatMessage } from "./chatWithAudio";
 
+// 导出账户删除函数
+export { deleteUserAccount } from "./deleteAccount";
+
 // 语音转文字 Cloud Function
 export const voiceToText = onCall(
     {
