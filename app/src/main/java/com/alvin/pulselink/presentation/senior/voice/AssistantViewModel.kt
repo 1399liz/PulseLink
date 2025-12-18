@@ -227,18 +227,17 @@ class AssistantViewModel @Inject constructor(
     private fun loadUserAvatar() {
         viewModelScope.launch {
             try {
-                // 获取当前用户的 Auth UID
-                val authUid = firebaseAuth.currentUser?.uid
+                // 获取当前用户的 senior ID
+                val seniorId = firebaseAuth.currentUser?.uid
                 
-                if (authUid.isNullOrBlank()) {
+                if (seniorId.isNullOrBlank()) {
                     Log.w(TAG, "No senior ID found, using default avatar")
                     _uiState.update { it.copy(userAvatarEmoji = "🧓") }
                     return@launch
                 }
                 
-                // 获取 senior 数据（优先按 userId 查找，兼容 profileId != uid 的情况）
-                val result = seniorProfileRepository.getProfileByUserId(authUid)
-                    .mapCatching { it ?: throw Exception("Profile not found") }
+                // 获取 senior 数据
+                val result = seniorProfileRepository.getProfileById(seniorId)
                 result.onSuccess { profile ->
                     val avatarEmoji = if (profile.avatarType.isNotBlank()) {
                         AvatarHelper.getAvatarEmoji(profile.avatarType)
@@ -279,7 +278,7 @@ class AssistantViewModel @Inject constructor(
         aiResponseJob?.cancel()
         aiResponseJob = null
         
-        // 乐观更新：立即显示用户消息 + thinking 状态
+        // 乐观更新：立即显示用户消息
         val tempUserMessage = ChatMessage(
             id = "temp_text_${System.currentTimeMillis()}",
             text = text,
@@ -292,13 +291,11 @@ class AssistantViewModel @Inject constructor(
         _uiState.update { 
             it.copy(
                 messages = currentMessages,
-                inputText = TextFieldValue(""),
-                sending = true,  // 立即显示 thinking 状态
-                error = null
+                inputText = TextFieldValue("")
             ) 
         }
         
-        Log.d(TAG, "Displayed temporary user message + thinking state in UI")
+        Log.d(TAG, "Displayed temporary user message in UI")
         
         aiResponseJob = viewModelScope.launch {
             var savedToFirestore = false
@@ -373,34 +370,33 @@ class AssistantViewModel @Inject constructor(
                 return@launch
             }
             
+            Log.d(TAG, "After saveMessage, about to delay 500ms")
+            
+            // 延迟显示 AI thinking，让用户先看到自己的消息
+            kotlinx.coroutines.delay(500)
+            
             // 预分配 AI 消息 ID（用于可能的阻断操作）
             val preAllocatedId = "ai_${System.currentTimeMillis()}_${(0..999).random()}"
             pendingAiMessageId = preAllocatedId
             Log.d(TAG, "Pre-allocated AI message ID: $preAllocatedId")
             
+            _uiState.update { 
+                it.copy(
+                    sending = true,
+                    error = null
+                ) 
+            }
+            Log.d(TAG, "✅ Set sending = true")
+            
             // 不删除临时消息，让Firestore监听自然替换它
             // Firestore会先返回用户消息，然后临时消息会被过滤掉
             
             try {
-                // Get latest health data to provide context (if allowed by privacy settings)
-                val authUid = firebaseAuth.currentUser?.uid
-                val allowAiPersonal = if (!authUid.isNullOrBlank()) {
-                    (seniorProfileRepository.getProfileByUserId(authUid).getOrNull())
-                        ?.allowAiReadPersonalData
-                        ?: true
-                } else {
-                    true
-                }
-
-                val healthContext = if (allowAiPersonal) {
-                    Log.d(TAG, "Fetching health data...")
-                    val healthDataResult = getHealthDataUseCase()
-                    healthDataResult.getOrNull()?.let { data ->
-                        "Blood Pressure: ${data.systolic}/${data.diastolic} mmHg"
-                    }
-                } else {
-                    Log.d(TAG, "Privacy setting: AI personal data access disabled; skipping personal context")
-                    null
+                // Get latest health data to provide context
+                Log.d(TAG, "Fetching health data...")
+                val healthDataResult = getHealthDataUseCase()
+                val healthContext = healthDataResult.getOrNull()?.let { data ->
+                    "Blood Pressure: ${data.systolic}/${data.diastolic} mmHg"
                 }
                 Log.d(TAG, "Health context: $healthContext")
                 
@@ -782,7 +778,7 @@ class AssistantViewModel @Inject constructor(
         val duration = getAudioDuration(audioFile)
         Log.d(TAG, "Audio duration: ${duration}s")
         
-        // 2. 乐观更新：立即在 UI 显示临时音频消息 + thinking 状态
+        // 2. 乐观更新：立即在 UI 显示临时音频消息
         val tempAudioMessage = ChatMessage(
             id = "temp_audio_${System.currentTimeMillis()}",
             text = "",
@@ -796,15 +792,9 @@ class AssistantViewModel @Inject constructor(
         
         val currentMessages = _uiState.value.messages.toMutableList()
         currentMessages.add(tempAudioMessage)
-        _uiState.update { 
-            it.copy(
-                messages = currentMessages,
-                sending = true,  // 立即显示 thinking 状态
-                error = null
-            ) 
-        }
+        _uiState.update { it.copy(messages = currentMessages) }
         
-        Log.d(TAG, "Displayed temporary audio message + thinking state in UI, uploading in background...")
+        Log.d(TAG, "Displayed temporary audio message in UI, uploading in background...")
         
         // 3. 后台异步上传和发送
         aiResponseJob?.cancel() // 取消之前的任务
@@ -844,7 +834,10 @@ class AssistantViewModel @Inject constructor(
                     audioFile.delete()
                     
                     // 不删除临时消息，让Firestore监听自然替换它
-                    Log.d(TAG, "Voice upload completed, keeping thinking state")
+                    // 延迟显示 AI thinking 状态
+                    kotlinx.coroutines.delay(500)
+                    _uiState.update { it.copy(sending = true) }
+                    Log.d(TAG, "Set sending = true for voice message AI response")
                     
                     // 注意：此时 pendingAiMessageId 和 pendingUserMessageId 仍然有效
                     // 如果用户点击停止，会标记用户消息的 stopRequested = true
