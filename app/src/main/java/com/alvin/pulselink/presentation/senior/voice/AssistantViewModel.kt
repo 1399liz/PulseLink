@@ -227,17 +227,18 @@ class AssistantViewModel @Inject constructor(
     private fun loadUserAvatar() {
         viewModelScope.launch {
             try {
-                // 获取当前用户的 senior ID
-                val seniorId = firebaseAuth.currentUser?.uid
+                // 获取当前用户的 Auth UID
+                val authUid = firebaseAuth.currentUser?.uid
                 
-                if (seniorId.isNullOrBlank()) {
+                if (authUid.isNullOrBlank()) {
                     Log.w(TAG, "No senior ID found, using default avatar")
                     _uiState.update { it.copy(userAvatarEmoji = "🧓") }
                     return@launch
                 }
                 
-                // 获取 senior 数据
-                val result = seniorProfileRepository.getProfileById(seniorId)
+                // 获取 senior 数据（优先按 userId 查找，兼容 profileId != uid 的情况）
+                val result = seniorProfileRepository.getProfileByUserId(authUid)
+                    .mapCatching { it ?: throw Exception("Profile not found") }
                 result.onSuccess { profile ->
                     val avatarEmoji = if (profile.avatarType.isNotBlank()) {
                         AvatarHelper.getAvatarEmoji(profile.avatarType)
@@ -392,11 +393,25 @@ class AssistantViewModel @Inject constructor(
             // Firestore会先返回用户消息，然后临时消息会被过滤掉
             
             try {
-                // Get latest health data to provide context
-                Log.d(TAG, "Fetching health data...")
-                val healthDataResult = getHealthDataUseCase()
-                val healthContext = healthDataResult.getOrNull()?.let { data ->
-                    "Blood Pressure: ${data.systolic}/${data.diastolic} mmHg"
+                // Get latest health data to provide context (if allowed by privacy settings)
+                val authUid = firebaseAuth.currentUser?.uid
+                val allowAiPersonal = if (!authUid.isNullOrBlank()) {
+                    (seniorProfileRepository.getProfileByUserId(authUid).getOrNull())
+                        ?.allowAiReadPersonalData
+                        ?: true
+                } else {
+                    true
+                }
+
+                val healthContext = if (allowAiPersonal) {
+                    Log.d(TAG, "Fetching health data...")
+                    val healthDataResult = getHealthDataUseCase()
+                    healthDataResult.getOrNull()?.let { data ->
+                        "Blood Pressure: ${data.systolic}/${data.diastolic} mmHg"
+                    }
+                } else {
+                    Log.d(TAG, "Privacy setting: AI personal data access disabled; skipping personal context")
+                    null
                 }
                 Log.d(TAG, "Health context: $healthContext")
                 
