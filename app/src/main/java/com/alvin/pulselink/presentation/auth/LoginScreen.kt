@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.R
 import com.alvin.pulselink.domain.model.UserRole
@@ -219,7 +218,7 @@ private fun LoginScreenContent(
             // 标题
             Text(
                 text = stringResource(titleResId),
-                fontSize = 36.scaledSp(),
+                fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
@@ -230,7 +229,7 @@ private fun LoginScreenContent(
             // 副标题
             Text(
                 text = stringResource(R.string.login_welcome_back),
-                fontSize = 18.scaledSp(),
+                fontSize = 18.sp,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
@@ -241,7 +240,7 @@ private fun LoginScreenContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = if (userRole == UserRole.SENIOR) "账号ID" else stringResource(R.string.login_username_label),
-                    fontSize = 16.scaledSp(),
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -273,7 +272,7 @@ private fun LoginScreenContent(
                                 else 
                                     stringResource(R.string.login_username_hint),
                                 color = colors.textHint,
-                                fontSize = 14.scaledSp()  // ⭐ 减小placeholder字体大小
+                                fontSize = 14.sp  // ⭐ 减小placeholder字体大小
                             )
                         },
                         keyboardOptions = KeyboardOptions(
@@ -292,7 +291,7 @@ private fun LoginScreenContent(
                             unfocusedTextColor = colors.inputText,
                             focusedTextColor = colors.inputText
                         ),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 16.scaledSp()),  // ⭐ 设置输入文字大小
+                        textStyle = LocalTextStyle.current.copy(fontSize = 16.sp),  // ⭐ 设置输入文字大小
                         singleLine = true,
                         isError = uiState.emailError != null,  // ⭐ 显示错误
                         supportingText = {
@@ -333,7 +332,7 @@ private fun LoginScreenContent(
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.login_password_label),
-                    fontSize = 16.scaledSp(),
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -346,7 +345,7 @@ private fun LoginScreenContent(
                         Text(
                             text = if (userRole == UserRole.SENIOR) "请输入密码" else stringResource(R.string.login_password_hint),
                             color = colors.textHint,
-                            fontSize = 14.scaledSp()  // ⭐ 减小placeholder字体大小
+                            fontSize = 14.sp  // ⭐ 减小placeholder字体大小
                         )
                     },
                     visualTransformation = PasswordVisualTransformation(),
@@ -363,7 +362,7 @@ private fun LoginScreenContent(
                         unfocusedTextColor = colors.inputText,
                         focusedTextColor = colors.inputText
                     ),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 16.scaledSp()),  // ⭐ 设置输入文字大小
+                    textStyle = LocalTextStyle.current.copy(fontSize = 16.sp),  // ⭐ 设置输入文字大小
                     singleLine = true
                 )
             }
@@ -383,7 +382,7 @@ private fun LoginScreenContent(
                     )
                     Text(
                         text = "或",
-                        fontSize = 14.scaledSp(),
+                        fontSize = 14.sp,
                         color = colors.textHint,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
@@ -415,7 +414,7 @@ private fun LoginScreenContent(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "扫码登录",
-                        fontSize = 16.scaledSp(),
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -431,7 +430,7 @@ private fun LoginScreenContent(
                 TextButton(onClick = onForgotPasswordClick) {
                     Text(
                         text = "Forgot Password?",
-                        fontSize = 14.scaledSp(),
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.primary
                     )
@@ -455,7 +454,7 @@ private fun LoginScreenContent(
                     )
                     Text(
                         text = stringResource(R.string.login_terms_agreement),
-                        fontSize = 14.scaledSp(),
+                        fontSize = 14.sp,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(start = 4.dp)
                     )
@@ -485,7 +484,7 @@ private fun LoginScreenContent(
                 } else {
                     Text(
                         text = stringResource(R.string.login_button),
-                        fontSize = 20.scaledSp(),
+                        fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.buttonText
                     )
@@ -516,7 +515,7 @@ private fun LoginScreenContent(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Resend Verification Email",
-                        fontSize = 16.scaledSp(),
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -531,14 +530,14 @@ private fun LoginScreenContent(
             ) {
                 Text(
                     text = stringResource(R.string.login_no_account),
-                    fontSize = 15.scaledSp(),
+                    fontSize = 15.sp,
                     color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 TextButton(onClick = onRegisterClick) {
                     Text(
                         text = stringResource(R.string.login_register_link),
-                        fontSize = 15.scaledSp(),
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
