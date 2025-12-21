@@ -279,7 +279,7 @@ class AssistantViewModel @Inject constructor(
         aiResponseJob?.cancel()
         aiResponseJob = null
         
-        // 乐观更新：立即显示用户消息
+        // 乐观更新：立即显示用户消息 + thinking 状态
         val tempUserMessage = ChatMessage(
             id = "temp_text_${System.currentTimeMillis()}",
             text = text,
@@ -292,11 +292,13 @@ class AssistantViewModel @Inject constructor(
         _uiState.update { 
             it.copy(
                 messages = currentMessages,
-                inputText = TextFieldValue("")
+                inputText = TextFieldValue(""),
+                sending = true,  // 立即显示 thinking 状态
+                error = null
             ) 
         }
         
-        Log.d(TAG, "Displayed temporary user message in UI")
+        Log.d(TAG, "Displayed temporary user message + thinking state in UI")
         
         aiResponseJob = viewModelScope.launch {
             var savedToFirestore = false
@@ -371,23 +373,10 @@ class AssistantViewModel @Inject constructor(
                 return@launch
             }
             
-            Log.d(TAG, "After saveMessage, about to delay 500ms")
-            
-            // 延迟显示 AI thinking，让用户先看到自己的消息
-            kotlinx.coroutines.delay(500)
-            
             // 预分配 AI 消息 ID（用于可能的阻断操作）
             val preAllocatedId = "ai_${System.currentTimeMillis()}_${(0..999).random()}"
             pendingAiMessageId = preAllocatedId
             Log.d(TAG, "Pre-allocated AI message ID: $preAllocatedId")
-            
-            _uiState.update { 
-                it.copy(
-                    sending = true,
-                    error = null
-                ) 
-            }
-            Log.d(TAG, "✅ Set sending = true")
             
             // 不删除临时消息，让Firestore监听自然替换它
             // Firestore会先返回用户消息，然后临时消息会被过滤掉
@@ -793,7 +782,7 @@ class AssistantViewModel @Inject constructor(
         val duration = getAudioDuration(audioFile)
         Log.d(TAG, "Audio duration: ${duration}s")
         
-        // 2. 乐观更新：立即在 UI 显示临时音频消息
+        // 2. 乐观更新：立即在 UI 显示临时音频消息 + thinking 状态
         val tempAudioMessage = ChatMessage(
             id = "temp_audio_${System.currentTimeMillis()}",
             text = "",
@@ -807,9 +796,15 @@ class AssistantViewModel @Inject constructor(
         
         val currentMessages = _uiState.value.messages.toMutableList()
         currentMessages.add(tempAudioMessage)
-        _uiState.update { it.copy(messages = currentMessages) }
+        _uiState.update { 
+            it.copy(
+                messages = currentMessages,
+                sending = true,  // 立即显示 thinking 状态
+                error = null
+            ) 
+        }
         
-        Log.d(TAG, "Displayed temporary audio message in UI, uploading in background...")
+        Log.d(TAG, "Displayed temporary audio message + thinking state in UI, uploading in background...")
         
         // 3. 后台异步上传和发送
         aiResponseJob?.cancel() // 取消之前的任务
@@ -849,10 +844,7 @@ class AssistantViewModel @Inject constructor(
                     audioFile.delete()
                     
                     // 不删除临时消息，让Firestore监听自然替换它
-                    // 延迟显示 AI thinking 状态
-                    kotlinx.coroutines.delay(500)
-                    _uiState.update { it.copy(sending = true) }
-                    Log.d(TAG, "Set sending = true for voice message AI response")
+                    Log.d(TAG, "Voice upload completed, keeping thinking state")
                     
                     // 注意：此时 pendingAiMessageId 和 pendingUserMessageId 仍然有效
                     // 如果用户点击停止，会标记用户消息的 stopRequested = true
