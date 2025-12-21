@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.components
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.DailyHealthReport
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.HealthMetric
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.MetricStatus
@@ -75,13 +76,13 @@ fun DailyReportView(
             item {
                 Text(
                     text = "Today",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF111827)
                 )
                 Text(
                     text = dateFormatter.format(selectedDate),
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF6B7280)
                 )
             }
@@ -244,13 +245,13 @@ private fun DatePickerCard(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Today",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF111827)
                     )
                     Text(
                         text = dateFormatter.format(selectedDate),
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                 }
@@ -289,7 +290,7 @@ private fun DatePickerCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Select Date", fontSize = 13.sp)
+                    Text("Select Date", fontSize = 13.scaledSp())
                 }
                 
                 OutlinedButton(
@@ -300,7 +301,7 @@ private fun DatePickerCard(
                         contentColor = Color(0xFF8B5CF6)
                     )
                 ) {
-                    Text("Today", fontSize = 13.sp)
+                    Text("Today", fontSize = 13.scaledSp())
                 }
             }
         }
@@ -324,43 +325,39 @@ private fun HealthMetricCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(iconColor.copy(alpha = 0.1f), CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(iconColor.copy(alpha = 0.1f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = title,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color(0xFF6B7280)
-                    )
-                    Text(
-                        text = metric.value,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF111827)
-                    )
-                }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 14.scaledSp(),
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF6B7280)
+                )
+                Text(
+                    text = metric.value,
+                    fontSize = 22.scaledSp(),
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF111827)
+                )
             }
             
             StatusBadge(status = metric.status)
@@ -379,11 +376,12 @@ private fun StatusBadge(status: MetricStatus) {
     
     Surface(
         color = color.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(6.dp)
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.wrapContentWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -393,9 +391,10 @@ private fun StatusBadge(status: MetricStatus) {
             )
             Text(
                 text = text,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = color
+                fontSize = 12.scaledSp(),
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+                maxLines = 1
             )
         }
     }
@@ -425,7 +424,7 @@ private fun EmptyDailyReportView() {
             
             Text(
                 text = "No Data for This Date",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF6B7280)
             )
@@ -433,8 +432,8 @@ private fun EmptyDailyReportView() {
             Spacer(Modifier.height(8.dp))
             
             Text(
-                text = "The senior hasn't reported health data for this date",
-                fontSize = 13.sp,
+                text = "The older adult hasn't reported health data for this date",
+                fontSize = 13.scaledSp(),
                 color = Color(0xFF9CA3AF),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )

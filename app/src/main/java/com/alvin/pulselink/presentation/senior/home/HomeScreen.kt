@@ -26,6 +26,7 @@ import com.alvin.pulselink.ui.theme.*
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.components.ErrorBanner
 import com.alvin.pulselink.presentation.common.components.LoadingScreen
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 @Composable
 fun HomeScreen(
@@ -91,7 +92,7 @@ fun HeaderSection(username: String) {
         Column {
             Text(
                 text = "Hello, $username",
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary,
                 lineHeight = 40.sp
@@ -99,7 +100,7 @@ fun HeaderSection(username: String) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.greeting_subtitle),
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 color = TextSecondary
             )
         }
@@ -246,7 +247,7 @@ fun FeatureCard(
                             )
                             Text(
                                 text = "Empty",
-                                fontSize = 10.sp,
+                                fontSize = 10.scaledSp(),
                                 color = Color.White,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -258,7 +259,7 @@ fun FeatureCard(
             Column {
                 Text(
                     text = title,
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     lineHeight = 24.sp
@@ -279,7 +280,7 @@ fun FeatureCard(
                         )
                         Text(
                             text = subtitle,
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = Color.White.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Medium,
                             fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
@@ -288,7 +289,7 @@ fun FeatureCard(
                 } else {
                     Text(
                         text = subtitle,
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color.White.copy(alpha = 0.95f),
                         fontWeight = FontWeight.SemiBold
                     )

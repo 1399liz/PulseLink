@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.common.components
+﻿package com.alvin.pulselink.presentation.common.components
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -152,7 +153,7 @@ fun QRCodeScannerDialog(
                     
                     Text(
                         text = title,
-                        fontSize = 22.sp,
+                        fontSize = 22.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         modifier = Modifier.align(Alignment.Center)
@@ -196,13 +197,13 @@ fun QRCodeScannerDialog(
                         ) {
                             Text(
                                 text = "Camera Permission Required",
-                                fontSize = 20.sp,
+                                fontSize = 20.scaledSp(),
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
                                 text = "Please grant camera permission to scan QR codes",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 color = Color.White.copy(alpha = 0.8f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -42,7 +43,7 @@ fun HealthHistoryScreen(
                 title = {
                     Text(
                         text = "Health History",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -132,7 +133,7 @@ private fun EmptyHealthHistoryState(
         
         Text(
             text = "No Health Records Yet",
-            fontSize = 28.sp,
+            fontSize = 28.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
@@ -141,7 +142,7 @@ private fun EmptyHealthHistoryState(
         
         Text(
             text = "Start recording your blood pressure and heart rate to track your health journey",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 24.sp
@@ -167,7 +168,7 @@ private fun EmptyHealthHistoryState(
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "Record Health Data",
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -221,14 +222,14 @@ private fun HealthRecordCard(record: HealthRecord) {
                 Column {
                     Text(
                         text = record.date,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = record.time,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                 }
@@ -239,7 +240,7 @@ private fun HealthRecordCard(record: HealthRecord) {
                 ) {
                     Text(
                         text = statusText,
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = statusTextColor,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -257,12 +258,12 @@ private fun HealthRecordCard(record: HealthRecord) {
                 Column {
                     Text(
                         text = "High",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                     Text(
                         text = "${record.systolic}",
-                        fontSize = 48.sp,
+                        fontSize = 48.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -270,7 +271,7 @@ private fun HealthRecordCard(record: HealthRecord) {
                 
                 Text(
                     text = "/",
-                    fontSize = 40.sp,
+                    fontSize = 40.scaledSp(),
                     fontWeight = FontWeight.Light,
                     color = Color(0xFF9CA3AF),
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -279,12 +280,12 @@ private fun HealthRecordCard(record: HealthRecord) {
                 Column {
                     Text(
                         text = "Low",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                     Text(
                         text = "${record.diastolic}",
-                        fontSize = 48.sp,
+                        fontSize = 48.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -314,7 +315,7 @@ private fun HealthRecordCard(record: HealthRecord) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Heart Rate",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                 }
@@ -324,14 +325,14 @@ private fun HealthRecordCard(record: HealthRecord) {
                 ) {
                     Text(
                         text = "${record.heartRate}",
-                        fontSize = 28.sp,
+                        fontSize = 28.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "bpm",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color(0xFF6B7280),
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
@@ -343,7 +344,7 @@ private fun HealthRecordCard(record: HealthRecord) {
                 ) {
                     Text(
                         text = "Normal",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF4CAF50),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

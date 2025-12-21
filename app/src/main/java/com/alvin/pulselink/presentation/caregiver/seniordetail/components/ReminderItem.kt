@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.components
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.domain.model.MedicationReminder
 import com.alvin.pulselink.domain.model.FrequencyType
 import com.alvin.pulselink.domain.model.ReminderStatus
@@ -91,7 +92,7 @@ fun ReminderItem(
                 ) {
                     Text(
                         text = reminder.name,
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = if (isActive) Color(0xFF111827) else Color(0xFF6B7280)
                     )
@@ -103,7 +104,7 @@ fun ReminderItem(
                         ) {
                             Text(
                                 text = reminder.nickname,
-                                fontSize = 11.sp,
+                                fontSize = 11.scaledSp(),
                                 color = Color(0xFF6B7280),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
@@ -114,7 +115,7 @@ fun ReminderItem(
                 // Dosage
                 Text(
                     text = "${reminder.dosage} ${reminder.unit}",
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF6B7280)
                 )
                 
@@ -135,7 +136,7 @@ fun ReminderItem(
                         )
                         Text(
                             text = reminder.timeSlots.joinToString(", "),
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             color = Color(0xFF6B7280)
                         )
                     }
@@ -146,7 +147,7 @@ fun ReminderItem(
                     ) {
                         Text(
                             text = getFrequencyText(reminder),
-                            fontSize = 11.sp,
+                            fontSize = 11.scaledSp(),
                             color = if (isActive) Color(0xFF1E40AF) else Color(0xFF6B7280),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -167,7 +168,7 @@ fun ReminderItem(
                         )
                         Text(
                             text = "库存不足: ${reminder.currentStock} ${reminder.unit}",
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             color = Color(0xFFF59E0B),
                             fontWeight = FontWeight.Medium
                         )

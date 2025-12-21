@@ -24,19 +24,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.presentation.common.state.SnackbarType
 
 /**
  * 自定义胶囊式 Snackbar
  * 
- * 设计特点：
+ * 设计特点�?
  * - 圆角卡片设计，带阴影
- * - 彩色背景和图标，清晰的视觉区分
+ * - 彩色背景和图标，清晰的视觉区�?
  * - 大字体，适老化设计
  * - 左侧图标 + 右侧文字布局
  * 
- * 适用场景：
- * - Caregiver 的所有操作反馈
+ * 适用场景�?
+ * - Caregiver 的所有操作反�?
  * - Senior 的轻量级提示
  */
 @Composable
@@ -78,14 +79,14 @@ fun PulseLinkSnackbar(
             Text(
                 text = snackbarData.visuals.message,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textColor
                 ),
                 modifier = Modifier.weight(1f)
             )
             
-            // 右侧操作按钮（如果有）
+            // 右侧操作按钮（如果有�?
             snackbarData.visuals.actionLabel?.let { actionLabel ->
                 TextButton(
                     onClick = { snackbarData.performAction() },
@@ -95,7 +96,7 @@ fun PulseLinkSnackbar(
                 ) {
                     Text(
                         text = actionLabel,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -132,24 +133,24 @@ private data class SnackbarColors(
 private fun getSnackbarColors(type: SnackbarType): SnackbarColors {
     return when (type) {
         SnackbarType.SUCCESS -> SnackbarColors(
-            backgroundColor = Color(0xFFE8F5E9), // 极淡绿
+            backgroundColor = Color(0xFFE8F5E9), // 极淡�?
             iconColor = Color(0xFF2E7D32),        // 深绿
-            textColor = Color(0xFF1B5E20)         // 更深绿
+            textColor = Color(0xFF1B5E20)         // 更深�?
         )
         SnackbarType.ERROR -> SnackbarColors(
-            backgroundColor = Color(0xFFFFEBEE), // 极淡红
+            backgroundColor = Color(0xFFFFEBEE), // 极淡�?
             iconColor = Color(0xFFC62828),        // 深红
-            textColor = Color(0xFFB71C1C)         // 更深红
+            textColor = Color(0xFFB71C1C)         // 更深�?
         )
         SnackbarType.WARNING -> SnackbarColors(
-            backgroundColor = Color(0xFFFFF3E0), // 极淡橙
+            backgroundColor = Color(0xFFFFF3E0), // 极淡�?
             iconColor = Color(0xFFF57C00),        // 深橙
-            textColor = Color(0xFFE65100)         // 更深橙
+            textColor = Color(0xFFE65100)         // 更深�?
         )
         SnackbarType.INFO -> SnackbarColors(
-            backgroundColor = Color(0xFFE3F2FD), // 极淡蓝
+            backgroundColor = Color(0xFFE3F2FD), // 极淡�?
             iconColor = Color(0xFF1976D2),        // 深蓝
-            textColor = Color(0xFF0D47A1)         // 更深蓝
+            textColor = Color(0xFF0D47A1)         // 更深�?
         )
     }
 }
@@ -242,7 +243,7 @@ private fun PreviewInfoSnackbar() {
             PulseLinkSnackbar(
                 snackbarData = object : SnackbarData {
                     override val visuals = object : SnackbarVisuals {
-                        override val message = "温馨提示：记得多喝水哦"
+                        override val message = "温馨提示：记得多喝热水哦"
                         override val actionLabel: String? = null
                         override val withDismissAction = true
                         override val duration = SnackbarDuration.Short

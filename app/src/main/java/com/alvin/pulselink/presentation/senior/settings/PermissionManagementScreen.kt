@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 
 /**
@@ -42,7 +43,7 @@ fun PermissionManagementScreen(
                 title = { 
                     Text(
                         "权限管理",
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold
                     ) 
                 },
@@ -91,7 +92,7 @@ fun PermissionManagementScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "暂无已绑定护理者",
-                                fontSize = 18.sp,
+                                fontSize = 18.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -99,7 +100,7 @@ fun PermissionManagementScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "当有护理者绑定后，可以在这里管理他们的权限",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                 textAlign = TextAlign.Center
                             )
@@ -135,14 +136,14 @@ fun PermissionManagementScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "权限说明",
-                                            fontSize = 14.sp,
+                                            fontSize = 14.scaledSp(),
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = "您可以为每位护理者设置不同的访问权限，拥有审批权限的护理者可以批准其他人的绑定请求",
-                                            fontSize = 13.sp,
+                                            text = "您可以为每位护理者设置不同的访问权限，拥有审批权限的护理者可以批准其他人的绑定",
+                                            fontSize = 13.scaledSp(),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             lineHeight = 18.sp
                                         )
@@ -151,7 +152,7 @@ fun PermissionManagementScreen(
                             }
                         }
 
-                        // 护理者列表
+                        // 护理者列�?
                         items(uiState.boundCaregivers) { caregiver ->
                             CaregiverPermissionCard(
                                 caregiver = caregiver,
@@ -178,7 +179,7 @@ fun PermissionManagementScreen(
         }
     }
 
-    // 编辑权限对话框
+    // 编辑权限对话�?
     showEditPermissionsDialog?.let { caregiver ->
         EditPermissionsDialog(
             caregiver = caregiver,
@@ -199,7 +200,7 @@ fun PermissionManagementScreen(
 }
 
 /**
- * 护理者权限卡片
+ * 护理者权限卡�?
  */
 @Composable
 private fun CaregiverPermissionCard(
@@ -219,7 +220,7 @@ private fun CaregiverPermissionCard(
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // 护理者信息
+            // 护理者信�?
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -249,13 +250,13 @@ private fun CaregiverPermissionCard(
                     Column {
                         Text(
                             text = if (caregiver.nickname.isNotBlank()) caregiver.nickname else "护理者",
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = caregiver.relationship,
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -339,7 +340,7 @@ private fun PermissionStatusItem(
         
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = if (enabled) {
                 MaterialTheme.colorScheme.onSurface
             } else {
@@ -351,7 +352,7 @@ private fun PermissionStatusItem(
 }
 
 /**
- * 编辑权限对话框
+ * 编辑权限对话�?
  */
 @Composable
 private fun EditPermissionsDialog(
@@ -370,7 +371,7 @@ private fun EditPermissionsDialog(
         title = {
             Text(
                 "编辑权限",
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -378,13 +379,13 @@ private fun EditPermissionsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     text = "${caregiver.nickname.ifBlank { "护理者" }} (${caregiver.relationship})",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 
                 HorizontalDivider()
                 
-                // 权限开关列表
+                // 权限开关列�?
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     PermissionSwitchItem(
                         label = "查看健康数据",
@@ -468,14 +469,14 @@ private fun PermissionSwitchItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontSize = 15.sp,
+                fontSize = 15.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = description,
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 16.sp
             )

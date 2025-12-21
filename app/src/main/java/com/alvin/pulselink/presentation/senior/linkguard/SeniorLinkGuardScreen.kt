@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.domain.model.CaregiverRelation
@@ -29,11 +30,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 老人端 LinkGuard 页面
+ * 老人�?LinkGuard 页面
  * 
- * 功能：
+ * 功能�?
  * - 显示待审批的 Caregiver 绑定请求
- * - 批准或拒绝请求
+ * - 批准或拒绝请�?
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,13 +56,13 @@ fun SeniorLinkGuardScreen(
                     imageVector = Icons.Default.Error,
                     contentDescription = null,
                     tint = Color(0xFFEF4444),
-                    modifier = Modifier.size(64.dp)  // 老人端图标更大
+                    modifier = Modifier.size(64.dp)  // 老人端图标更�?
                 )
             },
             title = {
                 Text(
                     text = errorState.title,
-                    fontSize = 24.sp,  // 老人端字体更大
+                    fontSize = 24.scaledSp(),  // 老人端字体更�?
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
@@ -69,7 +70,7 @@ fun SeniorLinkGuardScreen(
             text = {
                 Text(
                     text = errorState.message,
-                    fontSize = 18.sp,  // 老人端字体更大
+                    fontSize = 18.scaledSp(),  // 老人端字体更�?
                     lineHeight = 26.sp,
                     textAlign = TextAlign.Center
                 )
@@ -79,7 +80,7 @@ fun SeniorLinkGuardScreen(
                     onClick = { viewModel.dismissErrorDialog() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),  // 老人端按钮更高
+                        .height(56.dp),  // 老人端按钮更�?
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF448AFF)
                     ),
@@ -87,7 +88,7 @@ fun SeniorLinkGuardScreen(
                 ) {
                     Text(
                         "OK",
-                        fontSize = 18.sp,  // 老人端字体更大
+                        fontSize = 18.scaledSp(),  // 老人端字体更�?
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -105,13 +106,13 @@ fun SeniorLinkGuardScreen(
                     Column {
                         Text(
                             "Connection Requests",
-                            fontSize = 22.sp,
+                            fontSize = 22.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
                             "Review caregiver link requests",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = Color.White.copy(alpha = 0.9f)
                         )
                     }
@@ -140,7 +141,7 @@ fun SeniorLinkGuardScreen(
                 .padding(padding)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // ⭐ Tab 切换
+                // �?Tab 切换
                 var selectedTab by remember { mutableStateOf(0) }
                 
                 TabRow(
@@ -155,7 +156,7 @@ fun SeniorLinkGuardScreen(
                             Text(
                                 "Pending (${uiState.pendingRequests.size})",
                                 fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 15.sp
+                                fontSize = 15.scaledSp()
                             ) 
                         }
                     )
@@ -166,13 +167,13 @@ fun SeniorLinkGuardScreen(
                             Text(
                                 "Linked (${uiState.boundCaregivers.size})",
                                 fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 15.sp
+                                fontSize = 15.scaledSp()
                             ) 
                         }
                     )
                 }
                 
-                // ⭐ Tab 内容
+                // �?Tab 内容
                 Box(modifier = Modifier.weight(1f)) {
                     when {
                         uiState.isLoading -> {
@@ -183,7 +184,7 @@ fun SeniorLinkGuardScreen(
                         }
                         
                         selectedTab == 0 -> {
-                            // 待处理请求
+                            // 待处理请�?
                             if (uiState.pendingRequests.isEmpty()) {
                                 EmptyRequestsState(Modifier.align(Alignment.Center))
                             } else {
@@ -249,14 +250,14 @@ private fun EmptyRequestsState(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Pending Requests",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "When caregivers send link requests, they will appear here",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
@@ -288,14 +289,14 @@ private fun EmptyBoundCaregiversState(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Linked Caregivers",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "After approving requests, caregivers will appear here",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
@@ -350,7 +351,7 @@ private fun LinkRequestCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // 申请者头部
+            // 申请者头�?
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -359,18 +360,18 @@ private fun LinkRequestCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Caregiver Request",
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Text(
                         text = "From: ${request.caregiverName}",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF64748B)
                     )
                 }
                 
-                // 时间指示器
+                // 时间指示�?
                 Icon(
                     Icons.Default.AccessTime,
                     null,
@@ -393,13 +394,13 @@ private fun LinkRequestCard(
                 ) {
                     Text(
                         text = "Relationship:",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF448AFF),
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = request.relationship,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1976D2)
                     )
@@ -413,13 +414,13 @@ private fun LinkRequestCard(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Message:",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF64748B)
                     )
                     Text(
                         text = "\"${request.message}\"",
-                        fontSize = 15.sp,
+                        fontSize = 15.scaledSp(),
                         color = Color(0xFF2C3E50),
                         lineHeight = 22.sp
                     )
@@ -431,7 +432,7 @@ private fun LinkRequestCard(
             // Request time
             Text(
                 text = "Requested: ${dateFormat.format(Date(request.createdAt))}",
-                fontSize = 13.sp,
+                fontSize = 13.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
             
@@ -457,7 +458,7 @@ private fun LinkRequestCard(
                     )
                     Text(
                         text = "Only approve if you know this person",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFFE65100)
                     )
@@ -494,7 +495,7 @@ private fun LinkRequestCard(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Reject",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -525,7 +526,7 @@ private fun LinkRequestCard(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             "Approve",
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -555,7 +556,7 @@ private fun EmptyStateView(
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = title,
-            fontSize = 18.sp,
+            fontSize = 18.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -563,7 +564,7 @@ private fun EmptyStateView(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = message,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center
         )
@@ -605,14 +606,14 @@ private fun BoundCaregiversList(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Manage Permissions",
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2C3E50)
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "You can customize access permissions for each caregiver. Click the Edit button to modify their permissions.",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF64748B),
                             lineHeight = 18.sp
                         )
@@ -658,7 +659,7 @@ private fun BoundCaregiverCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // 护理者头部信息
+            // 护理者头部信�?
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -688,16 +689,16 @@ private fun BoundCaregiverCard(
                     }
                     
                     Column(modifier = Modifier.weight(1f)) {
-                        // 显示caregiver的真实姓名
+                        // 显示caregiver的真实姓�?
                         Text(
                             text = if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2C3E50)
                         )
                         Text(
                             text = caregiver.relationship,
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             color = Color(0xFF64748B)
                         )
                     }
@@ -738,12 +739,12 @@ private fun BoundCaregiverCard(
                     Column {
                         Text(
                             text = "Linked At",
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             color = Color(0xFF64748B)
                         )
                         Text(
                             text = dateFormat.format(Date(caregiver.linkedAt)),
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -753,11 +754,11 @@ private fun BoundCaregiverCard(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Permission settings - ⭐ 支持滚动
+            // Permission settings - �?支持滚动
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Permissions",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF2C3E50)
                 )
@@ -770,7 +771,7 @@ private fun BoundCaregiverCard(
                     Column(
                         modifier = Modifier
                             .padding(12.dp)
-                            .heightIn(max = 200.dp), // ⭐ 限制最大高度
+                            .heightIn(max = 200.dp), // �?限制最大高�?
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PermissionItem("View Health Data", caregiver.canViewHealthData)
@@ -784,7 +785,7 @@ private fun BoundCaregiverCard(
         }
     }
     
-    // ⭐ 编辑权限对话框
+    // �?编辑权限对话�?
     if (showEditDialog) {
         EditPermissionsDialog(
             caregiver = caregiver,
@@ -799,7 +800,7 @@ private fun BoundCaregiverCard(
 }
 
 /**
- * 权限项显示
+ * 权限项显�?
  */
 @Composable
 private fun PermissionItem(
@@ -831,7 +832,7 @@ private fun PermissionItem(
         
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = if (enabled) Color(0xFF2C3E50) else Color(0xFF9CA3AF),
             fontWeight = if (enabled) FontWeight.Medium else FontWeight.Normal
         )
@@ -839,7 +840,7 @@ private fun PermissionItem(
 }
 
 /**
- * 编辑权限对话框
+ * 编辑权限对话�?
  */
 @Composable
 private fun EditPermissionsDialog(
@@ -868,20 +869,20 @@ private fun EditPermissionsDialog(
             Column {
                 Text(
                     "Edit Permissions",
-                    fontSize = 22.sp,
+                    fontSize = 22.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF2C3E50)
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     color = Color(0xFF64748B),
                     fontWeight = FontWeight.Normal
                 )
                 Text(
                     caregiver.relationship,
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF9CA3AF),
                     fontWeight = FontWeight.Normal
                 )
@@ -891,12 +892,12 @@ private fun EditPermissionsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()), // ⭐ 支持滚动
+                    .verticalScroll(rememberScrollState()), // �?支持滚动
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 HorizontalDivider()
                 
-                // 权限开关列表
+                // 权限开关列�?
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     PermissionSwitchItem(
                         icon = Icons.Default.Visibility,
@@ -979,7 +980,7 @@ private fun EditPermissionsDialog(
                         )
                         Text(
                             text = "Changes take effect immediately. The caregiver will be notified of permission updates.",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF1976D2),
                             lineHeight = 18.sp
                         )
@@ -1056,14 +1057,14 @@ private fun PermissionSwitchItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = description,
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF64748B),
                     lineHeight = 18.sp
                 )

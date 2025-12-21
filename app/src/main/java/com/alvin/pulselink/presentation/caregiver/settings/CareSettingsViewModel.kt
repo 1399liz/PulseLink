@@ -2,6 +2,8 @@ package com.alvin.pulselink.presentation.caregiver.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.alvin.pulselink.data.local.FontSize
+import com.alvin.pulselink.data.local.FontSizePreferencesManager
 import com.alvin.pulselink.domain.usecase.ChangePasswordUseCase
 import com.alvin.pulselink.domain.usecase.DeleteAccountUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,16 +15,36 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 子女端设置页面 ViewModel
+ * Caregiver settings screen ViewModel
  */
 @HiltViewModel
 class CareSettingsViewModel @Inject constructor(
     private val changePasswordUseCase: ChangePasswordUseCase,
-    private val deleteAccountUseCase: DeleteAccountUseCase
+    private val deleteAccountUseCase: DeleteAccountUseCase,
+    private val fontSizePreferencesManager: FontSizePreferencesManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CareSettingsUiState())
     val uiState: StateFlow<CareSettingsUiState> = _uiState.asStateFlow()
+    
+    init {
+        loadFontSize()
+    }
+    
+    private fun loadFontSize() {
+        viewModelScope.launch {
+            fontSizePreferencesManager.fontSizeFlow.collect { fontSize ->
+                _uiState.update { it.copy(fontSize = fontSize) }
+            }
+        }
+    }
+    
+    fun setFontSize(fontSize: FontSize) {
+        _uiState.update { it.copy(fontSize = fontSize) }
+        viewModelScope.launch {
+            fontSizePreferencesManager.saveFontSize(fontSize)
+        }
+    }
 
     fun onNewPasswordChanged(password: String) {
         _uiState.update { it.copy(
@@ -70,11 +92,11 @@ class CareSettingsViewModel @Inject constructor(
         
         if (hasError) return
         
-        // Proceed with password change
+        // Proceed with password change (using saved credentials for reauthentication)
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             
-            changePasswordUseCase(newPassword)
+            changePasswordUseCase(null, newPassword)
                 .onSuccess {
                     _uiState.update { it.copy(
                         isLoading = false,
@@ -82,6 +104,9 @@ class CareSettingsViewModel @Inject constructor(
                         newPassword = "",
                         confirmPassword = ""
                     ) }
+                    // Clear success message after 3 seconds
+                    kotlinx.coroutines.delay(3000)
+                    _uiState.update { it.copy(successMessage = null) }
                 }
                 .onFailure { error ->
                     _uiState.update { it.copy(

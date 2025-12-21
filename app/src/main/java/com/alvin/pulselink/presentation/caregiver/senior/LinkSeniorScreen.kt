@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.senior
+﻿package com.alvin.pulselink.presentation.caregiver.senior
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.domain.model.SeniorProfile
@@ -71,7 +72,7 @@ fun LinkSeniorScreen(
         uiEventFlow = viewModel.uiEvent,
         topBar = {
             TopAppBar(
-                title = { Text("Link Senior Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
+                title = { Text("Link Older adult Account", fontSize = 20.scaledSp(), fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (showLinkForm) {
@@ -141,21 +142,21 @@ fun LinkSeniorScreen(
             title = {
                 Text(
                     text = dialogState.title,
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = dialogState.message,
-                    fontSize = 16.sp
+                    fontSize = 16.scaledSp()
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.dismissErrorDialog() }
                 ) {
-                    Text("OK", fontSize = 16.sp)
+                    Text("OK", fontSize = 16.scaledSp())
                 }
             },
             icon = {
@@ -195,14 +196,14 @@ private fun EmptyState(onLinkClick: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Linked Seniors Yet",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "Link to an existing senior account using their virtual ID",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
@@ -215,7 +216,7 @@ private fun EmptyState(onLinkClick: () -> Unit) {
         ) {
             Icon(Icons.Default.Link, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Link Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Link Older adult Account", fontSize = 16.scaledSp(), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -229,7 +230,7 @@ private fun LinkedSeniorsList(seniors: List<SeniorProfile>) {
         item {
             Text(
                 "Linked Seniors (${seniors.size})",
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -284,12 +285,12 @@ private fun LinkedSeniorCard(senior: SeniorProfile) {
                     Column {
                         // Note: LinkedSeniorCard only shows senior info without nickname
                         // as it displays linked seniors without relation details
-                        Text(senior.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(senior.name, fontSize = 18.scaledSp(), fontWeight = FontWeight.Bold)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(senior.id, fontSize = 12.sp, color = Color(0xFF7C3AED))
+                            Text(senior.id, fontSize = 12.scaledSp(), color = Color(0xFF7C3AED))
                             IconButton(
                                 onClick = {
                                     clipboardManager.setText(AnnotatedString(senior.id))
@@ -318,7 +319,7 @@ private fun LinkedSeniorCard(senior: SeniorProfile) {
                 ) {
                     Text(
                         "Linked",
-                        fontSize = 11.sp,
+                        fontSize = 11.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF2563EB),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -347,8 +348,8 @@ private fun InfoItem(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, Modifier.size(18.dp), tint = Color(0xFF8B5CF6))
         Column {
-            Text(label, fontSize = 11.sp, color = Color(0xFF9CA3AF))
-            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(label, fontSize = 11.scaledSp(), color = Color(0xFF9CA3AF))
+            Text(value, fontSize = 13.scaledSp(), fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -377,14 +378,14 @@ private fun LinkForm(state: LinkSeniorUiState, viewModel: LinkSeniorViewModel) {
             title = {
                 Text(
                     "Senior Account Not Found",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     "The Virtual ID you entered does not exist. Please check the ID and try again.",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF64748B),
                     textAlign = TextAlign.Center
                 )
@@ -435,7 +436,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
         // Title
         Text(
             "Connect to an existing senior account",
-            fontSize = 18.sp,
+            fontSize = 18.scaledSp(),
             fontWeight = FontWeight.SemiBold,
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
@@ -450,7 +451,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
         ) {
             Text(
                 "Senior Virtual ID *",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF1F2937)
             )
@@ -499,7 +500,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
             
             Text(
                 "Format: SNR-XXXXXXXXXXXX (12 digits, e.g., SNR-KXM2VQW7ABCD)",
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
             
@@ -507,7 +508,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                 Text(
                     it,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp
+                    fontSize = 12.scaledSp()
                 )
             }
         }
@@ -533,13 +534,13 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "Ask your senior family member for their Virtual ID. They can find it in their profile settings.",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF6B21A8),
                         lineHeight = 18.sp
                     )
                     Text(
                         "After submitting, you'll specify your relationship and the account creator will review your request.",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF6B21A8),
                         lineHeight = 18.sp
                     )
@@ -571,7 +572,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Search Senior Account",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -598,13 +599,13 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         "Don't have the ID?",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF92400E)
                     )
                     Text(
                         "If your senior family member doesn't have an account yet, you can create one for them using the \"New Senior\" option in the Profile menu.",
-                        fontSize = 12.sp,
+                        fontSize = 12.scaledSp(),
                         color = Color(0xFF92400E),
                         lineHeight = 16.sp
                     )
@@ -632,7 +633,7 @@ private fun SearchSeniorScreen(state: LinkSeniorUiState, viewModel: LinkSeniorVi
                     // Invalid QR code format, ignore
                 }
             },
-            title = "Scan Senior QR Code"
+            title = "Scan Older adult QR Code"
         )
     }
 }
@@ -683,18 +684,18 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                 ) {
                     Text(
                         senior.name,
-                        fontSize = 20.sp,
+                        fontSize = 20.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1F2937)
                     )
                     Text(
                         "ID: ${senior.id}",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF64748B)
                     )
                     Text(
                         "Age: ${senior.age} • Gender: ${senior.gender}",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF64748B)
                     )
                     
@@ -712,7 +713,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                         )
                         Text(
                             "Senior account found",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF10B981),
                             fontWeight = FontWeight.Medium
                         )
@@ -732,7 +733,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "You are the senior's... *",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF1F2937)
             )
@@ -793,7 +794,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                 Text(
                     it,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp
+                    fontSize = 12.scaledSp()
                 )
             }
         }
@@ -802,7 +803,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "How you call them (Optional)",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF1F2937)
             )
@@ -831,7 +832,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
             
             Text(
                 "Leave blank to use default (e.g., ${if (state.relationship.isNotBlank() && state.relationship != "-- Select Relationship --" && state.foundSenior != null) RelationshipHelper.getDefaultAddressTitle(state.relationship, state.foundSenior!!.gender) else "Father, Mother"})",
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
         }
@@ -840,7 +841,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Your Name *",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF1F2937)
             )
@@ -863,7 +864,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
             
             Text(
                 "This name will be shown to the senior and account creator",
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
             
@@ -871,7 +872,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                 Text(
                     it,
                     color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp
+                    fontSize = 12.scaledSp()
                 )
             }
         }
@@ -880,7 +881,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "Message (Optional)",
-                fontSize = 14.sp,
+                fontSize = 14.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF1F2937)
             )
@@ -904,7 +905,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
             
             Text(
                 "Example: \"Hi Dad, it's your son David. I'd like to help monitor your health.\"",
-                fontSize = 12.sp,
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF)
             )
         }
@@ -929,7 +930,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
                 )
                 Text(
                     "Your request will be reviewed by the account creator for approval. Please provide accurate information.",
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF92400E),
                     lineHeight = 18.sp
                 )
@@ -954,7 +955,7 @@ private fun VerifyAndLinkScreen(state: LinkSeniorUiState, viewModel: LinkSeniorV
             } else {
                 Text(
                     "Send Link Request",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     fontWeight = FontWeight.SemiBold
                 )
             }

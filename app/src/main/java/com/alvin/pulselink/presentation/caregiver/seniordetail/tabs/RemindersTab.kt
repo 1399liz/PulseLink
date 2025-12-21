@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.tabs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.ReminderItem
@@ -69,7 +70,7 @@ fun RemindersTab(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Medication Reminders",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF111827)
                         )
@@ -79,7 +80,7 @@ fun RemindersTab(
                             } else {
                                 "View-only mode (no edit permission)"
                             },
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = if (uiState.permissions.canEditHealthData) {
                                 Color(0xFF6B7280)
                             } else {
@@ -113,7 +114,7 @@ fun RemindersTab(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Add", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("Add", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -185,8 +186,8 @@ fun RemindersTab(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "Reminders will be sent to the senior's device at the scheduled times. You will also receive notifications if medications are not confirmed.",
-                                    fontSize = 13.sp,
+                                    text = "Reminders will be sent to the older adult's device at the scheduled times. You will also receive notifications if medications are not confirmed.",
+                                    fontSize = 13.scaledSp(),
                                     color = Color(0xFF1E40AF),
                                     lineHeight = 18.sp
                                 )
@@ -230,7 +231,7 @@ private fun EmptyRemindersView(onAddClick: () -> Unit = {}) {
         
         Text(
             text = "No Reminders Set",
-            fontSize = 20.sp,
+            fontSize = 20.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF111827)
         )
@@ -238,8 +239,8 @@ private fun EmptyRemindersView(onAddClick: () -> Unit = {}) {
         Spacer(Modifier.height(8.dp))
         
         Text(
-            text = "Add medication reminders to help the senior stay on track",
-            fontSize = 14.sp,
+            text = "Add medication reminders to help the older adult stay on track",
+            fontSize = 14.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -259,7 +260,7 @@ private fun EmptyRemindersView(onAddClick: () -> Unit = {}) {
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("Add First Reminder", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text("Add First Reminder", fontSize = 15.scaledSp(), fontWeight = FontWeight.Medium)
         }
     }
 }

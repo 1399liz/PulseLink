@@ -349,6 +349,45 @@ class CaregiverRelationRepositoryImpl @Inject constructor(
         return deleteRelation(relationId)
     }
     
+    override suspend fun updateSeniorPassword(seniorProfileId: String, newPassword: String): Result<Unit> {
+        return try {
+            Log.d(TAG, "Updating password for seniorId=$seniorProfileId, newPassword=$newPassword")
+            
+            // Query all relations for this senior
+            val relationsQuery = relationsCollection
+                .whereEqualTo("seniorId", seniorProfileId)
+                .get()
+                .await()
+            
+            Log.d(TAG, "Found ${relationsQuery.documents.size} relations to update")
+            
+            if (relationsQuery.documents.isEmpty()) {
+                Log.w(TAG, "No relations found for seniorId=$seniorProfileId")
+                return Result.failure(Exception("No relations found for seniorId=$seniorProfileId"))
+            }
+            
+            // Update virtualAccountPassword in all relations
+            relationsQuery.documents.forEach { doc ->
+                val docId = doc.id
+                val oldPassword = doc.getString("virtualAccountPassword")
+                Log.d(TAG, "Updating relation $docId: oldPassword=$oldPassword -> newPassword=$newPassword")
+                
+                doc.reference.update("virtualAccountPassword", newPassword).await()
+                
+                // Verify the update
+                val updated = doc.reference.get().await()
+                val updatedPassword = updated.getString("virtualAccountPassword")
+                Log.d(TAG, "Verified relation $docId: updatedPassword=$updatedPassword")
+            }
+            
+            Log.d(TAG, "Password updated successfully in ${relationsQuery.documents.size} relations")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update password in relations", e)
+            Result.failure(e)
+        }
+    }
+    
     // ========== 批量查询方法 ==========
     
     override suspend fun getSeniorProfilesByRelations(relations: List<CaregiverRelation>): Result<List<SeniorProfile>> {

@@ -40,8 +40,8 @@ object RelationshipHelper {
             }
             "Friend" -> "Friend"
             "Caregiver" -> "Patient"
-            "Other" -> "Senior"
-            else -> "Senior"
+            "Other" -> "Older adult"
+            else -> "Older adult"
         }
     }
     

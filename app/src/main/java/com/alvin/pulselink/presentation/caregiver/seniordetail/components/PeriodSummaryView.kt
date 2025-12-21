@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.components
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.components
 
 import androidx.compose.animation.core.*
 import androidx.compose.animation.core.*
@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.*
 import java.text.SimpleDateFormat
 import java.util.*
@@ -147,14 +148,14 @@ private fun PeriodInfoCard(
             ) {
                 Text(
                     text = "Period Summary",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 
                 Text(
                     text = "$startDate - $endDate",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color.White.copy(alpha = 0.9f)
                 )
                 
@@ -170,7 +171,7 @@ private fun PeriodInfoCard(
                     )
                     Text(
                         text = "$daysAnalyzed days",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color.White.copy(alpha = 0.9f)
                     )
                 }
@@ -209,7 +210,7 @@ private fun OverallHealthScoreCard(
         ) {
             Text(
                 text = "Overall Health Score",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF111827)
             )
@@ -235,7 +236,7 @@ private fun OverallHealthScoreCard(
                     )
                     Text(
                         text = score.toString(),
-                        fontSize = 28.sp,
+                        fontSize = 28.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF8B5CF6)
                     )
@@ -243,7 +244,7 @@ private fun OverallHealthScoreCard(
                 
                 Text(
                     text = status,
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     color = Color(0xFF374151),
                     lineHeight = 20.sp,
                     modifier = Modifier.weight(1f)
@@ -288,7 +289,7 @@ private fun TrendCard(
                 }
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111827)
                 )
@@ -302,12 +303,12 @@ private fun TrendCard(
             ) {
                 Text(
                     text = "Average Reading",
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF6B7280)
                 )
                 Text(
                     text = trendData.average,
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF111827)
                 )
@@ -321,12 +322,12 @@ private fun TrendCard(
                 ) {
                     Text(
                         text = "Range",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                     Text(
                         text = trendData.range,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF374151)
                     )
                 }
@@ -340,7 +341,7 @@ private fun TrendCard(
                 ) {
                     Text(
                         text = "Trend",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                     Surface(
@@ -349,7 +350,7 @@ private fun TrendCard(
                     ) {
                         Text(
                             text = trendData.trend,
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFFD97706),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -395,7 +396,7 @@ private fun MedicationAdherenceCard(
                 }
                 Text(
                     text = "Medication Adherence",
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111827)
                 )
@@ -410,12 +411,12 @@ private fun MedicationAdherenceCard(
             ) {
                 Text(
                     text = "Adherence Rate",
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF6B7280)
                 )
                 Text(
                     text = "${adherenceRate.toInt()}%",
-                    fontSize = 22.sp,
+                    fontSize = 22.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF10B981)
                 )
@@ -441,7 +442,7 @@ private fun MedicationAdherenceCard(
             ) {
                 Text(
                     text = note,
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF166534),
                     modifier = Modifier.padding(12.dp)
                 )
@@ -480,7 +481,7 @@ private fun ActivitySummaryCard(activitySummary: ActivitySummary) {
                 }
                 Text(
                     text = "Activity Summary",
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111827)
                 )
@@ -526,13 +527,13 @@ private fun ActivityMetric(label: String, value: String) {
     Column {
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 12.scaledSp(),
             color = Color(0xFF6B7280)
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = value,
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF111827)
         )
@@ -562,7 +563,7 @@ private fun KeyObservationsCard(observations: List<Observation>) {
                 )
                 Text(
                     text = "Alerts",
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111827)
                 )
@@ -640,7 +641,7 @@ private fun AIRecommendationsCard(recommendations: List<String>) {
                 )
                 Text(
                     text = "AI Recommendations",
-                    fontSize = 15.sp,
+                    fontSize = 15.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111827)
                 )
@@ -661,7 +662,7 @@ private fun AIRecommendationsCard(recommendations: List<String>) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "•",
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF8B5CF6)
                             )
@@ -669,7 +670,7 @@ private fun AIRecommendationsCard(recommendations: List<String>) {
                     }
                     Text(
                         text = recommendation,
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF374151),
                         lineHeight = 18.sp,
                         modifier = Modifier.weight(1f)
@@ -703,7 +704,7 @@ private fun EmptyPeriodStateView(onSelectPeriod: () -> Unit) {
         
         Text(
             text = "Select a Time Period",
-            fontSize = 22.sp,
+            fontSize = 22.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF111827)
         )
@@ -712,7 +713,7 @@ private fun EmptyPeriodStateView(onSelectPeriod: () -> Unit) {
         
         Text(
             text = "Choose a date range to view health trends and AI-powered insights",
-            fontSize = 15.sp,
+            fontSize = 15.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 22.sp
@@ -738,7 +739,7 @@ private fun EmptyPeriodStateView(onSelectPeriod: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Text(
                 text = "Select Period",
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -764,7 +765,7 @@ private fun PeriodPickerDialog(
         title = {
             Text(
                 text = "Select Time Period",
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -774,7 +775,7 @@ private fun PeriodPickerDialog(
             ) {
                 Text(
                     text = "Quick Select:",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF6B7280)
                 )
@@ -799,7 +800,7 @@ private fun PeriodPickerDialog(
                     ) {
                         Text(
                             text = preset.label,
-                            fontSize = 14.sp,
+                            fontSize = 14.scaledSp(),
                             fontWeight = if (selectedPreset == preset) 
                                 FontWeight.SemiBold else FontWeight.Normal
                         )
@@ -819,7 +820,7 @@ private fun PeriodPickerDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Custom Range", fontSize = 14.sp)
+                    Text("Custom Range", fontSize = 14.scaledSp())
                 }
             }
         },
@@ -943,7 +944,7 @@ private fun PeriodPickerDialog(
                         )
                         Text(
                             "Select Date Range",
-                            fontSize = 20.sp,
+                            fontSize = 20.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF1F2937)
                         )
@@ -967,13 +968,13 @@ private fun PeriodPickerDialog(
                         Column {
                             Text(
                                 "Start",
-                                fontSize = 12.sp,
+                                fontSize = 12.scaledSp(),
                                 color = Color(0xFF6B7280),
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
                                 startDate,
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (dateRangePickerState.selectedStartDateMillis != null) 
                                     Color(0xFF8B5CF6) else Color(0xFF9CA3AF)
@@ -990,13 +991,13 @@ private fun PeriodPickerDialog(
                         Column {
                             Text(
                                 "End",
-                                fontSize = 12.sp,
+                                fontSize = 12.scaledSp(),
                                 color = Color(0xFF6B7280),
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
                                 endDate,
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (dateRangePickerState.selectedEndDateMillis != null) 
                                     Color(0xFF8B5CF6) else Color(0xFF9CA3AF)

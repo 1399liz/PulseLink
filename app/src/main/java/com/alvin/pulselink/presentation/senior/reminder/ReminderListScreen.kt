@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import java.time.format.DateTimeFormatter
@@ -73,18 +74,18 @@ fun ReminderListScreen(
                         Column {
                             Text(
                                 text = "Today's",
-                                fontSize = 24.sp,
+                                fontSize = 24.scaledSp(),
                                 color = Color(0xFF2C3E50)
                             )
                             Text(
                                 text = "Reminders",
-                                fontSize = 32.sp,
+                                fontSize = 32.scaledSp(),
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF2C3E50)
                             )
                             Text(
                                 text = formatDate(uiState.date),
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 color = Color.Gray
                             )
                         }
@@ -190,7 +191,7 @@ private fun EmptyRemindersState() {
         
         Text(
             text = "All Clear!",
-            fontSize = 32.sp,
+            fontSize = 32.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
@@ -199,7 +200,7 @@ private fun EmptyRemindersState() {
         
         Text(
             text = "No medication reminders for today",
-            fontSize = 18.sp,
+            fontSize = 18.scaledSp(),
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -208,7 +209,7 @@ private fun EmptyRemindersState() {
         
         Text(
             text = "Enjoy your day and stay healthy! 😊",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             color = Color(0xFF9CA3AF),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
@@ -238,14 +239,14 @@ private fun EmptyRemindersState() {
                 Column {
                     Text(
                         text = "Health Tip",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Drink plenty of water and take regular walks",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280),
                         lineHeight = 20.sp
                     )
@@ -286,14 +287,14 @@ fun StatusCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = count.toString(),
-                fontSize = 32.sp,
+                fontSize = 32.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = textColor
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                fontSize = 15.sp,
+                fontSize = 15.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = textColor
             )
@@ -362,7 +363,7 @@ fun ReminderItemCard(reminder: ReminderItem) {
                 Column {
                     Text(
                         text = reminder.time,
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -381,7 +382,7 @@ fun ReminderItemCard(reminder: ReminderItem) {
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = reminder.medicationName,
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -389,7 +390,7 @@ fun ReminderItemCard(reminder: ReminderItem) {
                     
                     Text(
                         text = reminder.dosage,
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color.Gray
                     )
                 }
@@ -397,7 +398,7 @@ fun ReminderItemCard(reminder: ReminderItem) {
             
             Text(
                 text = statusText,
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.SemiBold,
                 color = statusColor
             )
