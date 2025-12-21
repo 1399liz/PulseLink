@@ -19,7 +19,7 @@ class AudioStorageManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "AudioStorageManager"
-        private const val AUDIO_PATH = "voice_messages"
+        private const val AUDIO_PATH = "voice_messages/senior"
     }
     
     /**

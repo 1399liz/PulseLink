@@ -192,9 +192,10 @@ class ChatRepositoryImpl @Inject constructor(
             
             val fileName = "${UUID.randomUUID()}.m4a"
             
-            // 1. 定义存储路径: voice_messages/{userId}/{fileName}
+            // 1. 定义存储路径: voice_messages/senior/{userId}/{fileName}
             val storageRef = storage.reference
                 .child("voice_messages")
+                .child("senior")
                 .child(userId)
                 .child(fileName)
             
@@ -210,7 +211,7 @@ class ChatRepositoryImpl @Inject constructor(
             // 3. 获取 GCS 路径 (给 Gemini 用) 和 下载链接 (给前端回放用)
             // 使用 storageRef.bucket 获取实际的 bucket 名称
             val bucketName = storageRef.bucket
-            val gcsUri = "gs://$bucketName/voice_messages/$userId/$fileName"
+            val gcsUri = "gs://$bucketName/voice_messages/senior/$userId/$fileName"
             
             // 获取 HTTP 下载链接 (用于在 App 里点击播放)
             val downloadUrl = storageRef.downloadUrl.await().toString()

@@ -366,10 +366,13 @@ private fun ChatMessageItem(
             }
             com.alvin.pulselink.domain.model.MessageType.AUDIO -> {
                 // 音频消息卡片
-                com.alvin.pulselink.presentation.senior.voice.components.AudioMessageCard(
+                com.alvin.pulselink.presentation.common.components.AudioMessageCard(
                     duration = message.duration,
                     isPlaying = playingMessageId == message.id,
                     isFromAssistant = message.fromAssistant,
+                    backgroundColor = if (message.fromAssistant) Color.White else Color(0xFFE3F2FD),
+                    buttonColor = if (message.fromAssistant) Color(0xFF448AFF) else Color(0xFF1976D2),
+                    buttonSize = 48.dp,
                     onPlayClick = {
                         android.util.Log.d("VoiceAssistantScreen", "Audio card clicked - ID: ${message.id}, URL: ${message.audioDownloadUrl}")
                         if (playingMessageId == message.id) {

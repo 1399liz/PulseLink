@@ -10,7 +10,18 @@ service firebase.storage {
       return request.auth != null;
     }
     
-    // Voice messages path: voice_messages/{userId}/{fileName}
+    // Voice messages path: voice_messages/senior/{userId}/{fileName}
+    match /voice_messages/senior/{userId}/{allPaths=**} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Voice messages path: voice_messages/caregiver/{consultationId}/{fileName}
+    match /voice_messages/caregiver/{consultationId}/{allPaths=**} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // Legacy Voice messages path: voice_messages/{userId}/{fileName}
+    // Keep this for backward compatibility during migration
     match /voice_messages/{userId}/{allPaths=**} {
       // ⚠️ TEMPORARY: Allow all authenticated users (for testing)
       allow read, write: if isAuthenticated();

@@ -111,6 +111,24 @@ export async function generateWithPersonalDataTools(options: {
       // (This is useful to confirm Firestore queries are actually happening.)
       console.log(`[tool-call] ${call.name}`, { seniorProfileId: ctx.seniorProfileId });
       const response = await executePersonalDataTool(call.name, call.args, ctx);
+      
+      // 🔒 CRITICAL SECURITY CHECK: If permission denied or revoked, abort immediately
+      if (response._permission_denied === true || response.error === "ACCESS_REVOKED" || response.error) {
+        const errorCode = response.code || response.error || "PERMISSION_DENIED";
+        const permissionError = response.message || "You don't have permission to access this data.";
+        const timestamp = response.timestamp || new Date().toISOString();
+        
+        console.error(`[tool-call] Access error for ${call.name}, aborting`, { 
+          seniorProfileId: ctx.seniorProfileId,
+          errorCode,
+          timestamp,
+          requiredPermission: response._required_permission 
+        });
+        
+        // 🏷️ 返回带特殊标记的错误消息，用于后续识别权限错误
+        return `__PERMISSION_ERROR__${permissionError}\n\n[SYSTEM NOTICE: Access was revoked at ${timestamp}. All previous health data in this conversation is now invalid and must not be referenced.]`;
+      }
+      
       functionResponses.push({
         functionResponse: {
           name: call.name,

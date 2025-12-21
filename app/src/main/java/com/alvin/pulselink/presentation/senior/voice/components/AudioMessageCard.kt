@@ -1,3 +1,6 @@
+// 此文件已迁移到 common/components/AudioMessageCard.kt
+// 请从 com.alvin.pulselink.presentation.common.components.AudioMessageCard 导入
+
 package com.alvin.pulselink.presentation.senior.voice.components
 
 import androidx.compose.foundation.background
@@ -22,7 +25,7 @@ import com.alvin.pulselink.presentation.common.theme.scaledSp
 /**
  * 音频消息卡片
  * 
- * @param duration 音频时长（秒�?
+ * @param duration 音频时长（秒�?
  * @param isPlaying 是否正在播放
  * @param isFromAssistant 是否来自AI
  * @param onPlayClick 点击播放/暂停
@@ -101,7 +104,7 @@ fun AudioMessageCard(
 }
 
 /**
- * 格式化时�?(�?-> mm:ss)
+ * 格式化时�?(�?-> mm:ss)
  */
 private fun formatDuration(seconds: Int): String {
     val minutes = seconds / 60

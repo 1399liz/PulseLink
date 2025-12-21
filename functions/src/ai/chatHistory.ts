@@ -112,6 +112,7 @@ export async function getChatHistory(
  */
 export async function getConsultationHistory(
     consultationId: string,
+    excludeMessageId?: string,
     limit: number = 10
 ): Promise<Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>> {
     try {
@@ -138,10 +139,16 @@ export async function getConsultationHistory(
             fromAssistant: boolean;
             text?: string;
             timestamp: admin.firestore.Timestamp;
+            permissionError?: boolean;  // 🔑 添加权限错误标记
         }> = [];
 
         snapshot.forEach(doc => {
             const data = doc.data();
+            
+            // 排除当前消息
+            if (excludeMessageId && doc.id === excludeMessageId) {
+                return;
+            }
             
             // 只保留 status 为 normal 的消息
             const status = data.status as string | undefined;
@@ -160,7 +167,8 @@ export async function getConsultationHistory(
                 id: doc.id,
                 fromAssistant: data.fromAssistant ?? false,
                 text: data.text,
-                timestamp: data.timestamp
+                timestamp: data.timestamp,
+                permissionError: data.permissionError === true  // 🔑 包含权限错误标记
             });
         });
 
@@ -172,11 +180,13 @@ export async function getConsultationHistory(
 
         console.log(`[getConsultationHistory] Found ${recentMessages.length} messages for context`);
 
-        // 格式化为 Gemini SDK history 格式
+        // 格式化为 Gemini SDK history 格式，包含元数据
         const history = recentMessages.map(msg => ({
             role: msg.fromAssistant ? "model" as const : "user" as const,
-            parts: [{ text: msg.text! }]
+            parts: [{ text: msg.text! }],
+            metadata: msg.permissionError ? { permissionError: true } : undefined  // 🔑 传递元数据
         }));
+
 
         // 调试：打印前几条历史消息
         if (history.length > 0) {

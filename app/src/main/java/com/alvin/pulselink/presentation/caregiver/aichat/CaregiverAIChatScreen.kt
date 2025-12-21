@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.alvin.pulselink.domain.model.ChatMessage
+import com.alvin.pulselink.domain.model.MessageType
+import com.alvin.pulselink.presentation.common.components.AudioMessageCard
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.*
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -188,7 +190,12 @@ fun CaregiverAIChatScreen(
                             items = uiState.messages,
                             key = { it.id }
                         ) { message ->
-                            MessageBubble(message = message)
+                            MessageBubble(
+                                message = message,
+                                isPlaying = uiState.playingMessageId == message.id,
+                                onPlayClick = { id, url -> viewModel.playAudioMessage(id, url) },
+                                onPauseClick = { viewModel.stopAudioPlayback() }
+                            )
                         }
                         
                         // AI thinking indicator
@@ -292,6 +299,9 @@ private fun WelcomeMessage(
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    isPlaying: Boolean = false,
+    onPlayClick: (String, String) -> Unit = { _, _ -> },
+    onPauseClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isAssistant = message.fromAssistant
@@ -321,25 +331,37 @@ private fun MessageBubble(
             Spacer(modifier = Modifier.width(8.dp))
         }
         
-        Box(
-            modifier = Modifier
-                .widthIn(max = 280.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(
-                    if (isAssistant) {
-                        Color.White
-                    } else {
-                        Color(0xFFE9D5FF) // 浅紫色
-                    }
-                )
-                .padding(12.dp)
-        ) {
-            Text(
-                text = message.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF1F2937),
-                fontSize = 16.sp
+        if (message.type == MessageType.AUDIO) {
+            AudioMessageCard(
+                duration = message.duration,
+                isPlaying = isPlaying,
+                isFromAssistant = isAssistant,
+                onPlayClick = { onPlayClick(message.id, message.audioDownloadUrl ?: "") },
+                backgroundColor = if (isAssistant) Color.White else Color(0xFFE9D5FF),
+                buttonColor = Color(0xFF9333EA),
+                buttonSize = 40.dp
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        if (isAssistant) {
+                            Color.White
+                        } else {
+                            Color(0xFFE9D5FF) // 浅紫色
+                        }
+                    )
+                    .padding(12.dp)
+            ) {
+                Text(
+                    text = message.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF1F2937),
+                    fontSize = 16.sp
+                )
+            }
         }
         
         if (!isAssistant) {

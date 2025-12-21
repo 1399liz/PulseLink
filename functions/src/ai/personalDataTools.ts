@@ -3,6 +3,14 @@ import * as admin from "firebase-admin";
 export type ToolContext = {
   db: FirebaseFirestore.Firestore;
   seniorProfileId: string;
+  // Caregiver ID（用于实时查询权限）
+  caregiverId?: string;
+  // Caregiver 权限（初始权限，但工具内部会实时验证）
+  caregiverPermissions?: {
+    canViewHealthData: boolean;
+    canViewReminders: boolean;
+    canEditHealthData: boolean;
+  };
 };
 
 type JsonSchema = Record<string, any>;
@@ -163,7 +171,83 @@ export async function executePersonalDataTool(
   args: any,
   ctx: ToolContext
 ): Promise<Record<string, any>> {
-  const { db, seniorProfileId } = ctx;
+  const { db, seniorProfileId, caregiverPermissions, caregiverId } = ctx;
+
+  // 🔒 实时权限验证：如果是 Caregiver 访问，每次都重新查询 Firestore
+  if (caregiverPermissions && caregiverId) {
+    const relationId = `${caregiverId}_${seniorProfileId}`;
+    
+    try {
+      const relationDoc = await db.collection("caregiver_relations").doc(relationId).get();
+      
+      // 检查关系是否还存在且活跃
+      if (!relationDoc.exists) {
+        console.error(`[tool-call] Relation not found: ${relationId}`);
+        return {
+          error: "ACCESS_REVOKED",
+          code: "RELATION_NOT_FOUND",
+          timestamp: new Date().toISOString(),
+          message: "The relationship no longer exists. All previous health data should be considered invalid."
+        };
+      }
+      
+      const liveData = relationDoc.data();
+      if (liveData?.status !== 'active') {
+        console.error(`[tool-call] Relation inactive: ${relationId}`);
+        return {
+          error: "ACCESS_REVOKED",
+          code: "RELATION_INACTIVE",
+          timestamp: new Date().toISOString(),
+          message: "The senior has removed your access. All previous health data should be considered invalid."
+        };
+      }
+      
+      // 检查具体权限（实时数据）
+      const liveCanViewHealthData = liveData?.canViewHealthData === true;
+      const liveCanViewReminders = liveData?.canViewReminders === true;
+      
+      console.log(`[tool-call] Live permission check for ${relationId}:`, {
+        canViewHealthData: liveCanViewHealthData,
+        canViewReminders: liveCanViewReminders,
+        toolRequesting: name
+      });
+      
+      // 健康数据相关工具需要 canViewHealthData 权限
+      if (name === "get_recent_health_records" || name === "get_recent_medication_logs") {
+        if (!liveCanViewHealthData) {
+          console.warn(`[tool-call] Live permission denied: ${name} requires canViewHealthData`);
+          return {
+            error: "ACCESS_REVOKED",
+            code: "HEALTH_DATA_PERMISSION_DENIED",
+            timestamp: new Date().toISOString(),
+            message: "You no longer have permission to view health data. This access may have been recently revoked by the senior."
+          };
+        }
+      }
+      
+      // 用药提醒相关工具需要 canViewReminders 权限
+      if (name === "get_active_medication_reminders") {
+        if (!liveCanViewReminders) {
+          console.warn(`[tool-call] Live permission denied: ${name} requires canViewReminders`);
+          return {
+            error: "ACCESS_REVOKED",
+            code: "REMINDERS_PERMISSION_DENIED",
+            timestamp: new Date().toISOString(),
+            message: "You no longer have permission to view medication reminders. This access may have been recently revoked."
+          };
+        }
+      }
+      
+    } catch (error) {
+      console.error(`[tool-call] Permission check failed:`, error);
+      return {
+        error: "PERMISSION_CHECK_FAILED",
+        code: "FIRESTORE_ERROR",
+        timestamp: new Date().toISOString(),
+        message: "Unable to verify permissions at this time."
+      };
+    }
+  }
 
   switch (name) {
     case "get_recent_health_records": {
@@ -224,7 +308,16 @@ export async function executePersonalDataTool(
         };
       });
       console.log(`[tool] get_recent_health_records returned ${records.length}`, { seniorProfileId });
-      return { seniorProfileId, records };
+      return { 
+        seniorProfileId, 
+        records,
+        metadata: {
+          retrievedAt: new Date().toISOString(),
+          dataFreshness: "realtime",
+          permissionStatus: "authorized",
+          source: "firestore"
+        }
+      };
     }
 
     case "get_active_medication_reminders": {
@@ -254,7 +347,15 @@ export async function executePersonalDataTool(
         };
       });
       console.log(`[tool] get_active_medication_reminders returned ${reminders.length}`, { seniorProfileId });
-      return { seniorProfileId, reminders };
+      return { 
+        seniorProfileId, 
+        reminders,
+        metadata: {
+          retrievedAt: new Date().toISOString(),
+          dataFreshness: "realtime",
+          permissionStatus: "authorized"
+        }
+      };
     }
 
     case "get_recent_medication_logs": {

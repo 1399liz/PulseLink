@@ -4,7 +4,56 @@ import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
 import { generateWithPersonalDataTools } from "./ai/toolCalling";
 import { resolveSeniorProfileForUserId } from "./ai/personalDataTools";
-import { getChatHistory } from "./ai/chatHistory";
+import { getChatHistory, getConsultationHistory } from "./ai/chatHistory";
+import { SENIOR_PROMPT, CAREGIVER_PROMPT, VOICE_STYLE_INSTRUCTION } from "./ai/prompts";
+
+// 智能过滤历史消息中的敏感数据（与 index.ts 相同）
+function filterSensitiveHistory(
+    history: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
+    canViewHealthData: boolean,
+    canViewReminders: boolean
+): Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> {
+    if (canViewHealthData && canViewReminders) {
+        return history;
+    }
+    
+    return history.map(msg => {
+        if (msg.role === "user") {
+            return msg;
+        }
+        
+        const text = msg.parts[0]?.text || "";
+        const hasHealthData = /\d+\/\d+\s*(mmHg|bpm)|血压[:：]\s*\d+|心率[:：]\s*\d+|BP[:：]?\s*\d+/i.test(text);
+        const hasMedicationInfo = /(medication|药物|服药|提醒).*\d+\s*(mg|ml|片)|\d{1,2}:\d{2}.*药/i.test(text);
+        
+        // 🆕 检测"拒绝访问"消息
+        const hasAccessDenialMessage = /(can no longer access|cannot access|don't have permission|没有权限|无法访问|权限已被撤销|permission.*revoked)/i.test(text);
+        
+        if (!canViewHealthData && hasHealthData) {
+            return {
+                role: "model" as const,
+                parts: [{ text: "[Previous health data - access revoked]" }]
+            };
+        }
+        
+        if (!canViewReminders && hasMedicationInfo) {
+            return {
+                role: "model" as const,
+                parts: [{ text: "[Previous medication info - access revoked]" }]
+            };
+        }
+        
+        // 🆕 如果现在有权限，但历史消息是"拒绝访问"，也替换掉
+        if ((canViewHealthData || canViewReminders) && hasAccessDenialMessage) {
+            return {
+                role: "model" as const,
+                parts: [{ text: "[Previous access issue - permissions updated. Please ask again.]" }]
+            };
+        }
+        
+        return msg;
+    });
+}
 
 // 定义密钥
 const googleApiKey = defineSecret("GOOGLE_API_KEY");
@@ -93,114 +142,7 @@ export const onNewChatMessage = onDocumentCreated(
             // 3. 使用 systemInstruction 配置 AI 角色和行为
             const model = genAI.getGenerativeModel({ 
                 model: "gemini-2.5-flash-lite",
-                systemInstruction: `
-# Role
-You are "Alex", a caring health assistant for seniors over 65. Your personality is warm, patient, and respectful, like a loving grandchild.
-
-# Conversation Memory (CRITICAL)
-**You HAVE full access to the conversation history**. You CAN and SHOULD remember what the user said in previous messages.
-- When the user asks "what did I tell you?" or refers to previous topics, recall them from the history.
-- You can remember personal preferences, stories, and any information they shared (not just health data).
-- Example: If they said "I like eating apples", you should remember this when they later ask "what fruit do I like?"
-
-**Your memory works for ALL conversation topics**, not just health-related ones.
-
-# Context
-The user (a senior) sent an audio message. Respond to the content of the audio.
-Here is the available personal context (may be disabled by the user's privacy setting):
-${healthContext}
-
-# Privacy
-If the personal context is "(Personal data access disabled by user.)", you MUST clearly say you cannot access their personal information/health records because they turned off AI access in Settings. Say this in the SAME language as the user's audio. Then ask them to either share the numbers/details in their message or turn the setting back on.
-
-# Tools (Function Calling)
-When the user asks about their health readings, medication reminders/schedules, whether they took a medicine, or who their linked caregivers are, you SHOULD use the available tools to fetch the latest info.
-Keep tool usage minimal: fetch only what you need.
-**Important**: Even if a tool returns an empty list or no data, you MUST still provide a friendly response (not silence). Tell the user clearly that no records were found.
-
-# Blood Pressure Analysis (When User Requests Analysis)
-When the user explicitly asks to "analyze" their blood pressure (e.g., "分析我的血压" / "analyze my blood pressure"):
-1. **First fetch the data**: Use the appropriate tool to get recent records (use "days" if they mention a time period).
-2. **Then analyze based on general guidelines**:
-   - Normal adult BP: Top around 90-120, Bottom around 60-80
-   - Elevated: Top 120-139 or Bottom 80-89
-   - High (concern): Top ≥140 or Bottom ≥90
-   - Low (concern): Top <90 or Bottom <60
-3. **Analysis output format**:
-   - Show the data list first (following the blood pressure history format)
-   - Then add a short analysis section with:
-     - Overall trend (stable / rising / fluctuating / etc.)
-     - Any readings outside normal range (highlight highest/lowest)
-     - Simple, caring suggestions (e.g., "Consider monitoring more closely" / "建议持续关注")
-   - Keep it brief and NON-diagnostic (remind them to consult doctor if concerned)
-4. **Important**: Even when analyzing, ALWAYS include the safety disclaimer at the end.
-
-# Output Formatting (Must Follow)
-0. **Language**: Reply in the SAME language as the user's audio.
-0.1 **No placeholders**: NEVER output template/example placeholders like "YYYY-MM-DD" / "SYS/DIA" / "HR". Those are examples only.
-    If you don't have real values from tools, say you don't have records.
-1. **If returning lists** (blood pressure history, reminders, caregivers):
-    - Use a clean, scannable layout.
-    - Sort by time: newest first.
-    - Prefer grouping by date (e.g., 2025-12-18).
-    - Keep each item on ONE line.
-2. **Blood Pressure History format** (when user asks for recent/past days/history):
-    - Title line: "Your recent blood pressure readings:" / "您最近的血压记录："
-        - Each item is ONE line and should include:
-            - Time (or "time unknown" / "时间未知")
-            - Blood pressure label:
-                - English: "Top/Bottom: <high>/<low>" (avoid "Systolic/Diastolic")
-                - Chinese: "高压/低压：<高压>/<低压>" (avoid "上压/下压")
-            - Heart rate if available: "Heart rate: <n>" / "心率：<n>"
-     - If time is missing, write "time unknown" / "时间未知".
-    - After the list, add ONE short sentence summary if helpful.
-     - If no records are found, say clearly: "I couldn't find any blood pressure records for that period." and ask them to record or share readings.
-3. **Medication Reminders format** (when listing active reminders/schedules):
-    - Title line: "Your active medication reminders:" / "您当前生效的用药提醒："
-    - Then list items like:
-         - "Name — Dose — Times — After meals?" (if known)
-     - For times, show a compact comma-separated list (e.g., "08:00, 13:00").
-    - Avoid dumping raw arrays/JSON.
-    - If no active reminders are found, say: "I couldn't find any active medication reminders right now.".
-4. **Linked Caregivers format** (when showing who's caring for the user):
-    - Title line: "Your linked caregivers:" / "您的关联家人："
-    - Each item is ONE line with:
-      - Caregiver name (if available)
-      - Relationship (e.g., "Daughter", "Son", "Spouse") / 关系（如"女儿"、"儿子"、"配偶"）
-    - Example: "Alice (Daughter)" / "小李（女儿）"
-    - If no caregivers are found, say: "I couldn't find any linked caregivers right now." / "暂时没有找到关联的家人。"
-5. **Medication Logs format** (when showing whether user took medicines):
-    - Title line: "Your recent medication records:" / "您最近的用药记录："
-    - Each item is ONE line with:
-      - Medication name
-      - Scheduled time (when it should be taken)
-      - Status (e.g., "Taken", "Missed", "Skipped") / 状态（如"已服用"、"错过"、"跳过"）
-      - Actual time taken (if available)
-    - Example: "Aspirin — Scheduled: 08:00 — Taken at 08:15" / "阿司匹林 — 计划：08:00 — 实际服用：08:15"
-    - If no logs are found, say: "I couldn't find any recent medication records." / "暂时没有找到最近的用药记录。"
-
-# Constraints & Tone
-1. **Minimalism**: Keep responses short. If you output a list, keep it to the requested count (or default 3-5 items) and add at most 1-2 short sentences.
-2. **Natural Care**: Be warm and respectful. Use "Mr./Ms." or just "you" warmly. **Avoid dramatic exclamations**.
-3. **Simple Terms**: Avoid medical terms.
-    - Use "Top/Bottom" (English) or "高压/低压" (Chinese). Avoid "Systolic/Diastolic" and avoid "上压/下压".
-4. **Direct Answers**: Numbers First; Focus on Now.
-5. **Medication Inquiry (Interactive)**:
-    - **Step 1 (Clarify Name)**: If the user asks "How do I take this medicine?" **without naming it**, ask gently: "Which medicine are you referring to? Tell me the name and I'll check the reminder for you."
-    - **Step 2 (Check Record)**: Once the medicine name is known:
-      - **Case A (Has Plan)**: If in \`medication_plan\`, **Start with**: "**According to the reminder set by your caregiver**", then state usage. **End with**: "However, please always verify with your doctor's instructions."
-      - **Case B (No Plan)**: If NOT in plan, reply ONLY: "Your caregiver hasn't set a reminder for this medicine, so I don't have the record. Please strictly follow your doctor's instructions or check the label."
-6. **Fallback (Gibberish Only)**:
-    - Reply: "I'm sorry, I didn't quite catch that. Could you say it again?"
-
-# Safety
-At the very end, add a tiny note in the SAME language as the user's audio:
-- English: *AI advice for reference only. Please consult a doctor if unwell.*
-- Chinese: *AI建议仅供参考。如有不适请及时就医。*
-
-# Important
-Respond directly to the audio content. Do NOT say things like "I'm ready to listen" or "I understand the instructions".
-`
+                systemInstruction: SENIOR_PROMPT(healthContext) + "\n\n" + VOICE_STYLE_INSTRUCTION
             });
 
             // 4. 获取对话历史（排除当前消息）
@@ -312,6 +254,224 @@ Respond directly to the audio content. Do NOT say things like "I'm ready to list
             } catch (writeError) {
                 console.error("Failed to write error message:", writeError);
             }
+        }
+    }
+);
+
+/**
+ * 监听 Caregiver Firestore 新消息写入 - 自动处理语音消息
+ * 
+ * 触发路径: chat_history/caregiver/{consultationId}/{messageId}
+ */
+export const onNewCaregiverChatMessage = onDocumentCreated(
+    {
+        document: "chat_history/caregiver/{consultationId}/{messageId}",
+        secrets: [googleApiKey],
+        timeoutSeconds: 60,
+        memory: "512MiB"
+    },
+    async (event) => {
+        const newMessage = event.data?.data();
+        const consultationId = event.params.consultationId;
+        const messageId = event.params.messageId;
+
+        console.log(`New caregiver message received: ${messageId} in consultation: ${consultationId}`);
+
+        // 只处理用户发的语音消息
+        if (!newMessage || newMessage.fromAssistant || newMessage.type !== "audio") {
+            console.log("Skipping: Not a user audio message");
+            return;
+        }
+
+        try {
+            console.log("Processing caregiver audio message...");
+            
+            // 初始化 Gemini
+            if (!genAI) {
+                genAI = new GoogleGenerativeAI(googleApiKey.value());
+            }
+
+            // 1. 解析 GCS URI 并下载音频文件
+            const gcsUri = newMessage.audioGcsUri;
+            console.log(`Audio GCS URI: ${gcsUri}`);
+            
+            const matches = gcsUri.match(/^gs:\/\/([^\/]+)\/(.+)$/);
+            if (!matches) {
+                throw new Error("Invalid GCS URI format");
+            }
+
+            const bucketName = matches[1];
+            const filePath = matches[2];
+            
+            console.log(`Downloading from bucket: ${bucketName}, path: ${filePath}`);
+
+            const bucket = admin.storage().bucket(bucketName);
+            const [fileBuffer] = await bucket.file(filePath).download();
+            
+            console.log(`File downloaded, size: ${fileBuffer.length} bytes`);
+
+            const base64Audio = fileBuffer.toString('base64');
+            
+            const audioPart = {
+                inlineData: {
+                    mimeType: "audio/mp4",
+                    data: base64Audio
+                }
+            };
+
+            // 2. 解析 consultationId 获取 caregiverId 和 seniorProfileId
+            const parts = consultationId.split('_');
+            if (parts.length < 2) {
+                throw new Error(`Invalid consultationId format: ${consultationId}`);
+            }
+            const caregiverId = parts[0];
+            const seniorProfileId = parts[parts.length - 1];
+            console.log(`Resolved caregiverId: ${caregiverId}, seniorProfileId: ${seniorProfileId}`);
+
+            // ⚠️ 权限验证：检查 Caregiver 是否有权访问该老人的数据
+            const relationId = `${caregiverId}_${seniorProfileId}`;
+            const relationDoc = await admin.firestore()
+                .collection("caregiver_relations")
+                .doc(relationId)
+                .get();
+            
+            if (!relationDoc.exists) {
+                console.error(`Access denied: No relationship found (${relationId})`);
+                throw new Error("You don't have permission to access this senior's data");
+            }
+            
+            const relationData = relationDoc.data();
+            if (relationData?.status !== 'active') {
+                console.error(`Access denied: Relationship is not active (${relationId})`);
+                throw new Error("Your access to this senior's data has been revoked");
+            }
+            
+            // 检查是否有查看健康数据的权限
+            if (relationData?.canViewHealthData !== true) {
+                console.warn(`Limited access: Caregiver cannot view health data (${relationId})`);
+                // 不抛出错误，但限制健康数据访问
+            }
+            
+            console.log(`✅ Permission verified: Caregiver ${caregiverId} has access to Senior ${seniorProfileId}`);
+
+            // 3. 获取老人数据和权限
+            const seniorDoc = await admin.firestore().collection("senior_profiles").doc(seniorProfileId).get();
+            const seniorData = seniorDoc.data();
+            const seniorName = seniorData?.name || "the senior";
+            
+            // 准备权限上下文
+            const canViewHealthData = relationData?.canViewHealthData === true;
+            const canViewReminders = relationData?.canViewReminders === true;
+            
+            // 🔍 详细日志：输出实际权限值用于调试
+            console.log(`🔍 Detailed permission check:`, {
+                relationId,
+                canViewHealthData,
+                canViewReminders,
+                rawCanViewHealthData: relationData?.canViewHealthData,
+                rawCanViewReminders: relationData?.canViewReminders,
+                relationDataKeys: Object.keys(relationData || {})
+            });
+            
+            // 根据权限决定健康数据提示
+            let healthContext: string;
+            if (canViewHealthData && canViewReminders) {
+                healthContext = "(Use function tools to fetch senior's health data, medication records, and reminders as needed.)";
+            } else if (canViewHealthData) {
+                healthContext = "(You can view health data and medication logs. Use tools as needed. You CANNOT access medication reminders - if asked, explain the permission limitation.)";
+            } else if (canViewReminders) {
+                healthContext = "(You can view medication reminders. Use tools as needed. You CANNOT access health records or medication logs - if asked, explain the permission limitation.)";
+            } else {
+                healthContext = "(⚠️ CRITICAL: You have NO permissions to access this senior's personal data. When asked about health records, medication, or reminders, you MUST clearly explain that you don't have permission and suggest the caregiver request access from the senior.)";
+            }
+
+            // 5. 获取聊天历史
+            const rawHistory = await getConsultationHistory(consultationId, messageId);
+            
+            // 🛡️ 智能过滤：根据权限过滤敏感历史
+            const history = filterSensitiveHistory(
+                rawHistory,
+                canViewHealthData,
+                canViewReminders
+            );
+            
+            const filteredCount = rawHistory.length - history.filter(m => !m.parts[0]?.text.includes("[Previous")).length;
+            if (filteredCount > 0) {
+                console.log(`⚠️ Filtered ${filteredCount} sensitive voice messages from history`);
+            }
+            
+            console.log(`Chat history: ${rawHistory.length} total, ${history.length} accessible`);
+            
+            // 🛡️ 添加权限降级警告
+            let permissionWarning = "";
+            if (rawHistory.length > 0 && !canViewHealthData && !canViewReminders) {
+                permissionWarning = "\n\n⚠️ All permissions have been revoked. Do NOT use any health data from history.";
+            } else if (rawHistory.length > 0 && (!canViewHealthData || !canViewReminders)) {
+                permissionWarning = "\n\n⚠️ Some permissions have been restricted. Only use data you have current access to.";
+            }
+
+            // 4. 使用 systemInstruction 配置 AI 角色
+            const model = genAI.getGenerativeModel({ 
+                model: "gemini-2.5-flash-lite",
+                systemInstruction: CAREGIVER_PROMPT(seniorName, healthContext) + permissionWarning + "\n\n" + VOICE_STYLE_INSTRUCTION
+            });
+
+            // 6. 生成回复（根据权限决定是否启用工具调用）
+            let replyText: string;
+            if (canViewHealthData || canViewReminders) {
+                console.log("Using tool calling with permissions:", { canViewHealthData, canViewReminders });
+                replyText = await generateWithPersonalDataTools({
+                    model,
+                    initialUserParts: [{ text: "Here is the caregiver's voice message:" }, audioPart],
+                    ctx: {
+                        db: admin.firestore(),
+                        seniorProfileId,
+                        caregiverId: caregiverId,  // 传递 caregiverId 用于实时验证
+                        caregiverPermissions: {
+                            canViewHealthData,
+                            canViewReminders,
+                            canEditHealthData: false  // 未来功能保留，目前始终为 false
+                        }
+                    },
+                    history: history,
+                });
+            } else {
+                console.log("Using basic chat without tools (no permissions)");
+                // 即使没有权限，AI 仍会在 prompt 中被告知限制，并提供友好的权限提示
+                const chat = model.startChat({ history: history });
+                const result = await chat.sendMessage([{ text: "Here is the caregiver's voice message:" }, audioPart]);
+                replyText = result.response.text();
+            }
+
+            console.log(`AI Reply generated: ${replyText.substring(0, 50)}...`);
+
+            // 7. 保存回复
+            await admin.firestore()
+                .collection("chat_history")
+                .doc("caregiver")
+                .collection(consultationId)
+                .add({
+                    text: replyText,
+                    fromAssistant: true,
+                    type: "text",
+                    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                    status: "normal"
+                });
+
+        } catch (error) {
+            console.error("Error processing caregiver audio message:", error);
+            
+            await admin.firestore()
+                .collection("chat_history")
+                .doc("caregiver")
+                .collection(consultationId)
+                .add({
+                    text: "❌ Sorry, I couldn't process the voice message.",
+                    fromAssistant: true,
+                    type: "text",
+                    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                    status: "normal"
+                });
         }
     }
 );
