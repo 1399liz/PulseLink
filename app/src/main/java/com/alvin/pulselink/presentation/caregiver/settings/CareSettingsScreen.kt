@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alvin.pulselink.data.local.FontSize
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 /**
  * 子女端设置页面
@@ -58,7 +60,7 @@ fun CareSettingsScreen(
                 title = {
                     Text(
                         text = "Settings",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -86,6 +88,66 @@ fun CareSettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Display Settings 标题
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.TextFields,
+                    contentDescription = null,
+                    tint = Color(0xFF448AFF),
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = "Display",
+                    fontSize = 20.scaledSp(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF2C3E50)
+                )
+            }
+            
+            // Font Size Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Font Size",
+                        fontSize = 16.scaledSp(),
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF5F6F7E)
+                    )
+                    
+                    // Font Size Options
+                    FontSizeOption(
+                        label = "Standard",
+                        isSelected = uiState.fontSize == FontSize.STANDARD,
+                        onClick = { viewModel.setFontSize(FontSize.STANDARD) }
+                    )
+                    
+                    FontSizeOption(
+                        label = "Large",
+                        isSelected = uiState.fontSize == FontSize.LARGE,
+                        onClick = { viewModel.setFontSize(FontSize.LARGE) }
+                    )
+                    
+                    FontSizeOption(
+                        label = "Extra Large",
+                        isSelected = uiState.fontSize == FontSize.EXTRA_LARGE,
+                        onClick = { viewModel.setFontSize(FontSize.EXTRA_LARGE) }
+                    )
+                }
+            }
+            
             // Account & Security 标题
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +161,7 @@ fun CareSettingsScreen(
                 )
                 Text(
                     text = "Account & Security",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF2C3E50)
                 )
@@ -125,7 +187,7 @@ fun CareSettingsScreen(
                     ) {
                         Text(
                             text = "Change My Password",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -149,10 +211,70 @@ fun CareSettingsScreen(
                             modifier = Modifier.padding(top = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
+                            // Success Message
+                            uiState.successMessage?.let { message ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color(0xFFD1FAE5)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF059669)
+                                        )
+                                        Text(
+                                            text = message,
+                                            fontSize = 14.scaledSp(),
+                                            color = Color(0xFF059669)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Error Message
+                            uiState.errorMessage?.let { message ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = Color(0xFFFEE2E2)
+                                    ),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Error,
+                                            contentDescription = null,
+                                            tint = Color(0xFFDC2626)
+                                        )
+                                        Text(
+                                            text = message,
+                                            fontSize = 14.scaledSp(),
+                                            color = Color(0xFFDC2626)
+                                        )
+                                    }
+                                }
+                            }
+                            
                             // New Password
                             Text(
                                 text = "New Password",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF64748B)
                             )
@@ -196,14 +318,14 @@ fun CareSettingsScreen(
                                 Text(
                                     text = error,
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 12.sp
+                                    fontSize = 12.scaledSp()
                                 )
                             }
                             
                             // Confirm New Password
                             Text(
                                 text = "Confirm New Password",
-                                fontSize = 14.sp,
+                                fontSize = 14.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF64748B)
                             )
@@ -247,7 +369,7 @@ fun CareSettingsScreen(
                                 Text(
                                     text = error,
                                     color = MaterialTheme.colorScheme.error,
-                                    fontSize = 12.sp
+                                    fontSize = 12.scaledSp()
                                 )
                             }
                             
@@ -272,7 +394,7 @@ fun CareSettingsScreen(
                                 } else {
                                     Text(
                                         text = "Change Password",
-                                        fontSize = 16.sp,
+                                        fontSize = 16.scaledSp(),
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -302,7 +424,7 @@ fun CareSettingsScreen(
                     ) {
                         Text(
                             text = "Delete Account",
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF2C3E50)
                         )
@@ -350,7 +472,7 @@ fun CareSettingsScreen(
                                         )
                                         Text(
                                             text = "Warning: This action is permanent!",
-                                            fontSize = 16.sp,
+                                            fontSize = 16.scaledSp(),
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFFDC2626)
                                         )
@@ -358,7 +480,7 @@ fun CareSettingsScreen(
                                     
                                     Text(
                                         text = "Deleting your account will:",
-                                        fontSize = 14.sp,
+                                        fontSize = 14.scaledSp(),
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF991B1B)
                                     )
@@ -390,7 +512,7 @@ fun CareSettingsScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Delete My Account",
-                                    fontSize = 16.sp,
+                                    fontSize = 16.scaledSp(),
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -419,9 +541,9 @@ fun CareSettingsScreen(
                     )
                     Text(
                         text = "For account security, we recommend using a strong password with at least 8 characters, including uppercase, lowercase, numbers, and special characters.",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF1E40AF),
-                        lineHeight = 20.sp
+                        lineHeight = 20.scaledSp()
                     )
                 }
             }
@@ -443,15 +565,15 @@ fun CareSettingsScreen(
             title = {
                 Text(
                     text = "Delete Account?",
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Are you absolutely sure you want to delete your account? This action cannot be undone and all your data will be permanently removed.",
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp
+                    fontSize = 14.scaledSp(),
+                    lineHeight = 20.scaledSp()
                 )
             },
             confirmButton = {
@@ -478,21 +600,6 @@ fun CareSettingsScreen(
             shape = RoundedCornerShape(16.dp)
         )
     }
-    
-    // Success/Error Snackbar
-    uiState.successMessage?.let { message ->
-        LaunchedEffect(message) {
-            // Show success message
-            // You can use SnackbarHostState here if needed
-        }
-    }
-    
-    uiState.errorMessage?.let { message ->
-        LaunchedEffect(message) {
-            // Show error message
-            // You can use SnackbarHostState here if needed
-        }
-    }
 }
 
 @Composable
@@ -503,14 +610,60 @@ private fun WarningListItem(text: String) {
     ) {
         Text(
             text = "•",
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF991B1B)
         )
         Text(
             text = text,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF991B1B)
         )
+    }
+}
+
+@Composable
+private fun FontSizeOption(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) Color(0xFF8B5CF6) else Color(0xFFF9FAFB)
+        ),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.TextFields,
+                contentDescription = null,
+                tint = if (isSelected) Color.White else Color(0xFF5F6F7E),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = label,
+                fontSize = 16.scaledSp(),
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isSelected) Color.White else Color(0xFF2C3E50),
+                modifier = Modifier.weight(1f)
+            )
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }

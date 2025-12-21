@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.senior
+﻿package com.alvin.pulselink.presentation.caregiver.senior
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.domain.model.SeniorProfile
@@ -77,7 +78,7 @@ fun CreateSeniorScreen(
         uiEventFlow = viewModel.uiEvent,
         topBar = {
             TopAppBar(
-                title = { Text("Create Senior Account", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
+                title = { Text("Create Older adult Account", fontSize = 20.scaledSp(), fontWeight = FontWeight.SemiBold, color = Color(0xFF111827)) },
                 navigationIcon = {
                     IconButton(onClick = {
                         if (showCreateForm) {
@@ -137,21 +138,21 @@ fun CreateSeniorScreen(
             title = {
                 Text(
                     text = dialogState.title,
-                    fontSize = 20.sp,
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = dialogState.message,
-                    fontSize = 16.sp
+                    fontSize = 16.scaledSp()
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.dismissErrorDialog() }
                 ) {
-                    Text("OK", fontSize = 16.sp)
+                    Text("OK", fontSize = 16.scaledSp())
                 }
             },
             icon = {
@@ -193,14 +194,14 @@ private fun EmptyState(onCreateClick: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Senior Accounts Yet",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "Create your first senior account to start monitoring",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
@@ -213,7 +214,7 @@ private fun EmptyState(onCreateClick: () -> Unit) {
         ) {
             Icon(Icons.Default.PersonAdd, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Create Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Create Older adult Account", fontSize = 16.scaledSp(), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -227,7 +228,7 @@ private fun SeniorsList(seniors: List<ManagedSeniorInfo>) {
         item {
             Text(
                 "My Created Seniors (${seniors.size})",
-                fontSize = 18.sp,
+                fontSize = 18.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -290,7 +291,7 @@ private fun SeniorCard(seniorInfo: ManagedSeniorInfo, viewModel: ManageSeniorsVi
                             } else {
                                 senior.name
                             },
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Bold
                         )
                         Row(
@@ -299,7 +300,7 @@ private fun SeniorCard(seniorInfo: ManagedSeniorInfo, viewModel: ManageSeniorsVi
                         ) {
                             Text(
                                 text = senior.id,
-                                fontSize = 12.sp,
+                                fontSize = 12.scaledSp(),
                                 color = Color(0xFF7C3AED)
                             )
                             IconButton(
@@ -330,7 +331,7 @@ private fun SeniorCard(seniorInfo: ManagedSeniorInfo, viewModel: ManageSeniorsVi
                 ) {
                     Text(
                         "Creator",
-                        fontSize = 11.sp,
+                        fontSize = 11.scaledSp(),
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF16A34A),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -417,8 +418,8 @@ private fun InfoItem(
             tint = Color(0xFF8B5CF6)
         )
         Column {
-            Text(text = label, fontSize = 11.sp, color = Color(0xFF9CA3AF))
-            Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(text = label, fontSize = 11.scaledSp(), color = Color(0xFF9CA3AF))
+            Text(text = value, fontSize = 13.scaledSp(), fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -439,7 +440,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FormField("Age", state.age, viewModel::onAgeChanged, "Age", state.ageError, leadingIcon = Icons.Default.Cake, keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
                 Column(Modifier.weight(1f)) {
-                    Text("Gender", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
+                    Text("Gender", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         GenderChip("Male", state.gender == "Male") { viewModel.onGenderChanged("Male") }
@@ -466,7 +467,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "You are the senior's... *",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF64748B)
                 )
@@ -526,7 +527,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "How you call them",
-                    fontSize = 14.sp,
+                    fontSize = 14.scaledSp(),
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF64748B)
                 )
@@ -558,7 +559,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
                 
                 Text(
                     "Default: $defaultNickname (will be used if left blank)",
-                    fontSize = 12.sp,
+                    fontSize = 12.scaledSp(),
                     color = Color(0xFF9CA3AF)
                 )
             }
@@ -583,7 +584,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
                 )
                 Text(
                     "After creating the account, the senior can log in with the generated credentials. You can set your relationship and nickname later in settings.",
-                    fontSize = 13.sp,
+                    fontSize = 13.scaledSp(),
                     color = Color(0xFF0369A1),
                     lineHeight = 18.sp
                 )
@@ -603,7 +604,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
             } else {
                 Icon(Icons.Default.PersonAdd, null, Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Create Senior Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Create Older adult Account", fontSize = 16.scaledSp(), fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -612,7 +613,7 @@ private fun CreateForm(state: CreateSeniorFormState, viewModel: ManageSeniorsVie
 @Composable
 private fun FormCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2C3E50))
+        Text(title, fontSize = 18.scaledSp(), fontWeight = FontWeight.Bold, color = Color(0xFF2C3E50))
         Spacer(Modifier.height(12.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -639,13 +640,13 @@ private fun FormField(
     multiline: Boolean = false
 ) {
     Column(modifier) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
+        Text(label, fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value, onValueChange,
             placeholder = { Text(placeholder, color = Color(0xFFBDBDBD)) },
             leadingIcon = leadingIcon?.let { { Icon(it, null, Modifier.size(20.dp), tint = Color(0xFF8B5CF6)) } },
-            suffix = suffix?.let { { Text(it, fontSize = 14.sp, color = Color(0xFF9CA3AF)) } },
+            suffix = suffix?.let { { Text(it, fontSize = 14.scaledSp(), color = Color(0xFF9CA3AF)) } },
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
@@ -660,7 +661,7 @@ private fun FormField(
             maxLines = if (multiline) 3 else 1
         )
         errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.scaledSp(), modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -675,7 +676,7 @@ private fun GenderChip(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) Color.White else Color(0xFF6B7280),
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
@@ -694,7 +695,7 @@ private fun RelationshipChip(label: String, selected: Boolean, onClick: () -> Un
     ) {
         Text(
             label,
-            fontSize = 13.sp,
+            fontSize = 13.scaledSp(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) Color.White else Color(0xFF6B7280),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

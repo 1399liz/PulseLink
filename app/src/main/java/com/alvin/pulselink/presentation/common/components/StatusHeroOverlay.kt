@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.common.components
+﻿package com.alvin.pulselink.presentation.common.components
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.alvin.pulselink.presentation.common.state.SnackbarType
@@ -156,7 +157,7 @@ private fun HeroCard(
             Text(
                 text = message,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 28.sp,
+                    fontSize = 28.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = colors.textColor,
                     lineHeight = 36.sp
@@ -267,7 +268,7 @@ fun LoadingHeroOverlay(
                     Text(
                         text = message,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 24.sp,
+                            fontSize = 24.scaledSp(),
                             fontWeight = FontWeight.Medium,
                             color = Color(0xFF333333)
                         ),

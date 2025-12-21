@@ -109,6 +109,12 @@ interface CaregiverRelationRepository {
      */
     suspend fun deleteRelation(caregiverId: String, seniorProfileId: String): Result<Unit>
     
+    /**
+     * 更新老人账号密码（在所有关系中同步）
+     * 当老人修改密码后，更新所有 caregiver_relations 中的 virtualAccountPassword
+     */
+    suspend fun updateSeniorPassword(seniorProfileId: String, newPassword: String): Result<Unit>
+    
     // ========== 批量查询方法（优化性能）==========
     
     /**

@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
@@ -54,7 +55,7 @@ fun HealthReportScreen(
                 title = {
                     Text(
                         text = "Health Report",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -107,7 +108,7 @@ fun HealthReportScreen(
             // Instruction Text
             Text(
                 text = "Enter your health information",
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF2C3E50),
                 textAlign = TextAlign.Center
@@ -176,7 +177,7 @@ fun HealthReportScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Save Record",
-                        fontSize = 18.sp,
+                        fontSize = 18.scaledSp(),
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -197,7 +198,7 @@ private fun HealthReportInputField(
     ) {
         Text(
             text = label,
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF2C3E50),
             modifier = Modifier.padding(bottom = 12.dp)
@@ -209,7 +210,7 @@ private fun HealthReportInputField(
             placeholder = {
                 Text(
                     text = placeholder,
-                    fontSize = 24.sp,
+                    fontSize = 24.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFD0D5DD),
                     modifier = Modifier.fillMaxWidth(),
@@ -229,7 +230,7 @@ private fun HealthReportInputField(
             ),
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(
-                fontSize = 24.sp,
+                fontSize = 24.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = Color(0xFF2C3E50)

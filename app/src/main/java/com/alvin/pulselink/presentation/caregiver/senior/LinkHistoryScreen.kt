@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.senior
+﻿package com.alvin.pulselink.presentation.caregiver.senior
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.util.AvatarHelper
@@ -46,7 +47,7 @@ fun LinkHistoryScreen(
                 title = { 
                     Text(
                         "Link Request History", 
-                        fontSize = 20.sp, 
+                        fontSize = 20.scaledSp(), 
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFF111827)
                     ) 
@@ -117,14 +118,14 @@ private fun EmptyHistoryState() {
         Spacer(Modifier.height(24.dp))
         Text(
             "No Link Requests Yet",
-            fontSize = 24.sp,
+            fontSize = 24.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
         Spacer(Modifier.height(12.dp))
         Text(
             "Your link request history will appear here",
-            fontSize = 14.sp,
+            fontSize = 14.scaledSp(),
             color = Color(0xFF64748B),
             textAlign = TextAlign.Center
         )
@@ -192,7 +193,7 @@ private fun SectionHeader(title: String, color: Color) {
         )
         Text(
             title,
-            fontSize = 16.sp,
+            fontSize = 16.scaledSp(),
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2C3E50)
         )
@@ -264,18 +265,18 @@ private fun HistoryCard(item: LinkHistoryItem) {
                     Column {
                         Text(
                             text = item.seniorName.ifEmpty { "Loading..." },
-                            fontSize = 18.sp,
+                            fontSize = 18.scaledSp(),
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF111827)
                         )
                         Text(
                             text = relation.seniorId,
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             color = Color(0xFF7C3AED)
                         )
                         Text(
                             text = "As ${relation.relationship}",
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF64748B)
                         )
                     }
@@ -299,7 +300,7 @@ private fun HistoryCard(item: LinkHistoryItem) {
                         )
                         Text(
                             displayStatus.replaceFirstChar { it.uppercase() },
-                            fontSize = 12.sp,
+                            fontSize = 12.scaledSp(),
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White
                         )
@@ -322,7 +323,7 @@ private fun HistoryCard(item: LinkHistoryItem) {
                     )
                     Text(
                         "Nickname: ${relation.nickname}",
-                        fontSize = 13.sp,
+                        fontSize = 13.scaledSp(),
                         color = Color(0xFF64748B)
                     )
                 }
@@ -338,14 +339,14 @@ private fun HistoryCard(item: LinkHistoryItem) {
                     Column(Modifier.padding(12.dp)) {
                         Text(
                             "Message:",
-                            fontSize = 11.sp,
+                            fontSize = 11.scaledSp(),
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF9CA3AF)
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             relation.message,
-                            fontSize = 13.sp,
+                            fontSize = 13.scaledSp(),
                             color = Color(0xFF64748B)
                         )
                     }
@@ -378,12 +379,12 @@ private fun TimeInfo(label: String, timestamp: Long) {
     Column {
         Text(
             label,
-            fontSize = 11.sp,
+            fontSize = 11.scaledSp(),
             color = Color(0xFF9CA3AF)
         )
         Text(
             formatTimestamp(timestamp),
-            fontSize = 12.sp,
+            fontSize = 12.scaledSp(),
             fontWeight = FontWeight.Medium,
             color = Color(0xFF64748B)
         )

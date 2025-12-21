@@ -1,9 +1,12 @@
 package com.alvin.pulselink.presentation.caregiver.settings
 
+import com.alvin.pulselink.data.local.FontSize
+
 /**
- * 子女端设置页面 UI 状态
+ * Caregiver settings screen UI state
  */
 data class CareSettingsUiState(
+    val fontSize: FontSize = FontSize.STANDARD,
     val newPassword: String = "",
     val confirmPassword: String = "",
     val newPasswordError: String? = null,

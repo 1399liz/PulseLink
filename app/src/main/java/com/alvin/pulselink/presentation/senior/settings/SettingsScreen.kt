@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,12 +18,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alvin.pulselink.data.local.FontSize
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 /**
  * 老人端设置界面
@@ -48,7 +54,7 @@ fun SettingsScreen(
                 title = {
                     Text(
                         text = "Settings",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -86,9 +92,9 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "管理护理者的访问权限和审批权限",
-                        fontSize = 14.sp,
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF5F6F7E),
-                        lineHeight = 20.sp
+                        lineHeight = 20.scaledSp()
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -122,7 +128,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = "管理护理者权限",
-                                    fontSize = 16.sp,
+                                    fontSize = 16.scaledSp(),
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF2C3E50)
                                 )
@@ -146,7 +152,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Font Size",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF5F6F7E)
                     )
@@ -237,13 +243,33 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Clear Chat History",
-                                fontSize = 16.sp,
+                                fontSize = 16.scaledSp(),
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFFE53935)
                             )
                         }
                     }
                 }
+            }
+
+            // Account Security Section
+            SettingsSection(
+                icon = Icons.Default.Lock,
+                iconColor = Color(0xFF8B5CF6),
+                title = "Account Security"
+            ) {
+                ChangePasswordSection(
+                    newPassword = uiState.newPassword,
+                    confirmPassword = uiState.confirmPassword,
+                    newPasswordError = uiState.newPasswordError,
+                    confirmPasswordError = uiState.confirmPasswordError,
+                    isLoading = uiState.isLoading,
+                    successMessage = uiState.successMessage,
+                    errorMessage = uiState.errorMessage,
+                    onNewPasswordChanged = viewModel::onNewPasswordChanged,
+                    onConfirmPasswordChanged = viewModel::onConfirmPasswordChanged,
+                    onChangePassword = viewModel::changePassword
+                )
             }
         }
     }
@@ -285,7 +311,7 @@ fun SettingsScreen(
                     // Title
                     Text(
                         text = "Clear Chat History?",
-                        fontSize = 22.sp,
+                        fontSize = 22.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50),
                         textAlign = TextAlign.Center
@@ -296,10 +322,10 @@ fun SettingsScreen(
                     // Description
                     Text(
                         text = "This will permanently delete all your chat messages. This action cannot be undone.",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color(0xFF6B7280),
                         textAlign = TextAlign.Center,
-                        lineHeight = 24.sp
+                        lineHeight = 24.scaledSp()
                     )
                 }
             },
@@ -326,7 +352,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = "Clear",
-                            fontSize = 17.sp,
+                            fontSize = 17.scaledSp(),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -347,7 +373,7 @@ fun SettingsScreen(
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 17.sp,
+                            fontSize = 17.scaledSp(),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -387,7 +413,7 @@ private fun SettingsSection(
             }
             Text(
                 text = title,
-                fontSize = 20.sp,
+                fontSize = 20.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF2C3E50)
             )
@@ -438,7 +464,7 @@ private fun FontSizeOption(
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = label,
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isSelected) Color.White else Color(0xFF2C3E50),
                 modifier = Modifier.weight(1f)
@@ -449,6 +475,225 @@ private fun FontSizeOption(
                     contentDescription = "Selected",
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChangePasswordSection(
+    newPassword: String,
+    confirmPassword: String,
+    newPasswordError: String?,
+    confirmPasswordError: String?,
+    isLoading: Boolean,
+    successMessage: String?,
+    errorMessage: String?,
+    onNewPasswordChanged: (String) -> Unit,
+    onConfirmPasswordChanged: (String) -> Unit,
+    onChangePassword: () -> Unit
+) {
+    var newPasswordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = "Change your password to keep your account secure",
+            fontSize = 14.scaledSp(),
+            color = Color(0xFF6B7280),
+            lineHeight = 20.sp
+        )
+
+        // Success Message
+        successMessage?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFFD1FAE5)
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = Color(0xFF059669)
+                    )
+                    Text(
+                        text = message,
+                        fontSize = 14.scaledSp(),
+                        color = Color(0xFF059669)
+                    )
+                }
+            }
+        }
+
+        // Error Message
+        errorMessage?.let { message ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFFFEE2E2)
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Error,
+                        contentDescription = null,
+                        tint = Color(0xFFDC2626)
+                    )
+                    Text(
+                        text = message,
+                        fontSize = 14.scaledSp(),
+                        color = Color(0xFFDC2626)
+                    )
+                }
+            }
+        }
+
+        // New Password
+        Text(
+            text = "New Password",
+            fontSize = 14.scaledSp(),
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFF64748B)
+        )
+        OutlinedTextField(
+            value = newPassword,
+            onValueChange = onNewPasswordChanged,
+            placeholder = { 
+                Text(
+                    "Enter new password",
+                    color = Color(0xFFBDBDBD),
+                    fontSize = 14.scaledSp()
+                ) 
+            },
+            visualTransformation = if (newPasswordVisible) 
+                VisualTransformation.None 
+            else 
+                PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
+                    Icon(
+                        imageVector = if (newPasswordVisible) 
+                            Icons.Default.Visibility 
+                        else 
+                            Icons.Default.VisibilityOff,
+                        contentDescription = "Toggle password visibility",
+                        tint = Color(0xFF9CA3AF)
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = Color(0xFFF9FAFB),
+                focusedContainerColor = Color.White,
+                unfocusedBorderColor = Color(0xFFE5E7EB),
+                focusedBorderColor = Color(0xFF8B5CF6)
+            ),
+            isError = newPasswordError != null
+        )
+        newPasswordError?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.scaledSp()
+            )
+        }
+
+        // Confirm New Password
+        Text(
+            text = "Confirm New Password",
+            fontSize = 14.scaledSp(),
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFF64748B)
+        )
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = onConfirmPasswordChanged,
+            placeholder = { 
+                Text(
+                    "Confirm new password",
+                    color = Color(0xFFBDBDBD),
+                    fontSize = 14.scaledSp()
+                ) 
+            },
+            visualTransformation = if (confirmPasswordVisible) 
+                VisualTransformation.None 
+            else 
+                PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                    Icon(
+                        imageVector = if (confirmPasswordVisible) 
+                            Icons.Default.Visibility 
+                        else 
+                            Icons.Default.VisibilityOff,
+                        contentDescription = "Toggle password visibility",
+                        tint = Color(0xFF9CA3AF)
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = Color(0xFFF9FAFB),
+                focusedContainerColor = Color.White,
+                unfocusedBorderColor = Color(0xFFE5E7EB),
+                focusedBorderColor = Color(0xFF8B5CF6)
+            ),
+            isError = confirmPasswordError != null
+        )
+        confirmPasswordError?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.scaledSp()
+            )
+        }
+
+        // Change Password Button
+        Button(
+            onClick = onChangePassword,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF8B5CF6),
+                disabledContainerColor = Color(0xFFD1D5DB)
+            ),
+            enabled = !isLoading
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White
+                )
+            } else {
+                Text(
+                    text = "Change Password",
+                    fontSize = 16.scaledSp(),
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }

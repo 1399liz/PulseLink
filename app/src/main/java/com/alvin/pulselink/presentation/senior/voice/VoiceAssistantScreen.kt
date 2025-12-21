@@ -63,6 +63,7 @@ import com.alvin.pulselink.domain.model.ChatMessage
 import com.alvin.pulselink.presentation.common.components.PulseLinkSnackbar
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.state.SnackbarType
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,7 +143,7 @@ fun VoiceAssistantScreen(
                 title = {
                     Text(
                         text = "Voice Assistant",
-                        fontSize = 24.sp,
+                        fontSize = 24.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -356,7 +357,7 @@ private fun ChatMessageItem(
                 ) {
                     Text(
                         text = message.text,
-                        fontSize = 18.sp,
+                        fontSize = 18.scaledSp(),
                         color = if (isBlocked) Color(0xFFE65100) else Color(0xFF0F172A), // 深橙色文字
                         modifier = Modifier.padding(12.dp),
                         fontStyle = if (isBlocked) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal
@@ -396,7 +397,7 @@ private fun ChatMessageItem(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = userAvatarEmoji,
-                        fontSize = 24.sp
+                        fontSize = 24.scaledSp()
                     )
                 }
             }
@@ -471,26 +472,26 @@ private fun AiThinkingIndicator() {
             ) {
                 Text(
                     text = "Thinking",
-                    fontSize = 16.sp,
+                    fontSize = 16.scaledSp(),
                     color = Color(0xFF64748B),
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "●",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     color = Color(0xFF448AFF),
                     modifier = Modifier.alpha(alpha1)
                 )
                 Text(
                     text = "●",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     color = Color(0xFF448AFF),
                     modifier = Modifier.alpha(alpha2)
                 )
                 Text(
                     text = "●",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     color = Color(0xFF448AFF),
                     modifier = Modifier.alpha(alpha3)
                 )
@@ -544,7 +545,7 @@ private fun BottomBar(
                     placeholder = { 
                         Text(
                             if (sending) "AI is responding..." else "Type message here...", 
-                            fontSize = 16.sp,
+                            fontSize = 16.scaledSp(),
                             color = Color(0xFF94A3B8)
                         ) 
                     },
@@ -565,7 +566,7 @@ private fun BottomBar(
                         disabledBorderColor = Color(0xFFE2E8F0)
                     ),
                     singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp)
+                    textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.scaledSp())
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -870,7 +871,7 @@ private fun RecordingStatusText(isCancelling: Boolean) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = "Release to Cancel",
-                    fontSize = 28.sp,
+                    fontSize = 28.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFF8A80)
                 )
@@ -908,14 +909,14 @@ private fun RecordingStatusText(isCancelling: Boolean) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Listening",
-                    fontSize = 18.sp,
+                    fontSize = 18.scaledSp(),
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White
                 )
                 repeat(3) {
                     Text(
                         text = "●",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         color = Color.White.copy(alpha = dotAlpha),
                         modifier = Modifier.padding(start = 3.dp)
                     )
@@ -926,7 +927,7 @@ private fun RecordingStatusText(isCancelling: Boolean) {
             
             Text(
                 text = "Release to stop • Swipe up to cancel",
-                fontSize = 15.sp,
+                fontSize = 15.scaledSp(),
                 color = Color.White.copy(alpha = 0.85f),
                 fontWeight = FontWeight.Medium
             )

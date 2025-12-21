@@ -1,4 +1,4 @@
-package com.alvin.pulselink.presentation.caregiver.seniordetail.screens
+﻿package com.alvin.pulselink.presentation.caregiver.seniordetail.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.alvin.pulselink.domain.model.*
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.RemindersViewModel
@@ -70,7 +71,7 @@ fun AddEditMedicationScreen(
                 title = {
                     Text(
                         text = if (reminderId == null) "添加用药提醒" else "编辑用药提醒",
-                        fontSize = 18.sp,
+                        fontSize = 18.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -278,7 +279,7 @@ fun AddEditMedicationScreen(
 
                         when (frequency) {
                             FrequencyType.SPECIFIC_DAYS -> {
-                                Text("选择星期", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("选择星期", fontSize = 14.scaledSp(), fontWeight = FontWeight.Medium)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -293,7 +294,7 @@ fun AddEditMedicationScreen(
                                                     specificDays + day
                                                 }
                                             },
-                                            label = { Text(label, fontSize = 12.sp) },
+                                            label = { Text(label, fontSize = 12.scaledSp()) },
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -327,7 +328,7 @@ fun AddEditMedicationScreen(
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             trailingIcon = {
-                                Text(unit, color = Color.Gray, fontSize = 14.sp)
+                                Text(unit, color = Color.Gray, fontSize = 14.scaledSp())
                             }
                         )
 
@@ -336,7 +337,7 @@ fun AddEditMedicationScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("库存预警", fontSize = 14.sp)
+                            Text("库存预警", fontSize = 14.scaledSp())
                             Switch(
                                 checked = enableStockAlert,
                                 onCheckedChange = { enableStockAlert = it }
@@ -352,7 +353,7 @@ fun AddEditMedicationScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 trailingIcon = {
-                                    Text(unit, color = Color.Gray, fontSize = 14.sp)
+                                    Text(unit, color = Color.Gray, fontSize = 14.scaledSp())
                                 }
                             )
                         }
@@ -410,7 +411,7 @@ fun AddEditMedicationScreen(
                 ) {
                     Text(
                         text = if (reminderId == null) "创建提醒" else "保存修改",
-                        fontSize = 16.sp,
+                        fontSize = 16.scaledSp(),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -453,7 +454,7 @@ private fun SectionCard(
         ) {
             Text(
                 text = title,
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF111827),
                 modifier = Modifier.padding(bottom = 12.dp)
@@ -488,7 +489,7 @@ private fun TimePickerDialog(
                     }
                     Text(
                         text = hour.toString().padStart(2, '0'),
-                        fontSize = 32.sp,
+                        fontSize = 32.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(onClick = { hour = if (hour == 0) 23 else hour - 1 }) {
@@ -496,7 +497,7 @@ private fun TimePickerDialog(
                     }
                 }
 
-                Text(":", fontSize = 32.sp, modifier = Modifier.padding(horizontal = 16.dp))
+                Text(":", fontSize = 32.scaledSp(), modifier = Modifier.padding(horizontal = 16.dp))
 
                 // Minute Picker
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -505,7 +506,7 @@ private fun TimePickerDialog(
                     }
                     Text(
                         text = minute.toString().padStart(2, '0'),
-                        fontSize = 32.sp,
+                        fontSize = 32.scaledSp(),
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(onClick = { minute = if (minute < 5) 55 else minute - 5 }) {

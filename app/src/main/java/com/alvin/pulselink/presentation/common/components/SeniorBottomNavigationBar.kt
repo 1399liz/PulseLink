@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.alvin.pulselink.presentation.common.theme.scaledSp
 
 @Composable
 fun SeniorBottomNavigationBar(
@@ -50,7 +51,7 @@ fun SeniorBottomNavigationBar(
         ) {
             NavigationBarItem(
                 icon = { Icon(imageVector = Icons.Default.Home, contentDescription = "Home") },
-                label = { Text("Home") },
+                label = { Text("Home", fontSize = 11.scaledSp()) },
                 selected = selectedItem == 0,
                 onClick = { onItemSelected(0) },
                 modifier = Modifier.weight(1f)
@@ -61,7 +62,7 @@ fun SeniorBottomNavigationBar(
 
             NavigationBarItem(
                 icon = { Icon(imageVector = Icons.Default.Person, contentDescription = "Profile") },
-                label = { Text("Profile") },
+                label = { Text("Profile", fontSize = 11.scaledSp()) },
                 selected = selectedItem == 2,
                 onClick = { onItemSelected(2) },
                 modifier = Modifier.weight(1f)
