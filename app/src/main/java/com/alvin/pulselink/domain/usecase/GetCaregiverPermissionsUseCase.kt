@@ -16,6 +16,8 @@ class GetCaregiverPermissionsUseCase @Inject constructor(
     data class Permissions(
         val canViewHealthData: Boolean = false,
         val canEditHealthData: Boolean = false,
+        val canViewReminders: Boolean = false,
+        val canEditReminders: Boolean = false,
         val canManageMedication: Boolean = false,
         val canReceiveAlerts: Boolean = false,
         val canApproveRequests: Boolean = false,
@@ -37,7 +39,10 @@ class GetCaregiverPermissionsUseCase @Inject constructor(
                         Permissions(
                             canViewHealthData = relation.canViewHealthData,
                             canEditHealthData = relation.canEditHealthData,
-                            canManageMedication = relation.canEditHealthData, // 使用 canEditHealthData 作为药物权限
+                            canViewReminders = relation.canViewReminders,
+                            canEditReminders = relation.canEditReminders,
+                            // Reminders are the permission basis for managing medication plans.
+                            canManageMedication = relation.canEditReminders,
                             canReceiveAlerts = relation.canViewHealthData, // 使用 canViewHealthData 作为接收提醒
                             canApproveRequests = relation.canViewHealthData,
                             isProfileCreator = false // TODO: Check from senior_profiles

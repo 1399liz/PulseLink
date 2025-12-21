@@ -31,6 +31,7 @@ import com.alvin.pulselink.presentation.caregiver.senior.LinkSeniorScreen
 import com.alvin.pulselink.presentation.caregiver.senior.LinkHistoryScreen
 import com.alvin.pulselink.presentation.caregiver.linkguard.FamilyRequestsScreen
 import com.alvin.pulselink.presentation.caregiver.seniordetail.SeniorDetailScreen
+import com.alvin.pulselink.presentation.caregiver.aichat.CaregiverAIChatScreen
 import com.alvin.pulselink.presentation.senior.home.HomeScreen
 import com.alvin.pulselink.presentation.senior.health.HealthReportScreen
 import com.alvin.pulselink.presentation.senior.history.HealthHistoryScreen
@@ -292,7 +293,6 @@ fun AppNavigation(
         composable(route = Screen.SeniorSettings.route) {
             SettingsScreen(
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToPermissionManagement = { navController.navigate(Screen.PermissionManagement.route) }, // ⭐ 添加权限管理导航
                 onNavigateHome = { navController.navigate(Screen.SeniorHome.route) },
                 onNavigateToAssistant = { navController.navigate(Screen.VoiceAssistant.route) },
                 onNavigateToProfile = { navController.navigate(Screen.SeniorProfile.route) }
@@ -335,12 +335,8 @@ fun AppNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToHome = { navController.navigate(Screen.CaregiverHome.route) },
                 onNavigateToProfile = { navController.navigate(Screen.CaregiverProfile.route) },
-                onLovedOneClick = { seniorId ->
-                    // 导航到老人详情页
-                    val viewModelState = viewModel.uiState.value
-                    val lovedOne = viewModelState.lovedOnes.find { it.id == seniorId }
-                    val seniorName = lovedOne?.name ?: "Senior"
-                    navController.navigate(Screen.SeniorDetail.createRoute(seniorId, seniorName))
+                onNavigateToAIChat = { seniorId, seniorName, nickname ->
+                    navController.navigate(Screen.CaregiverAIChat.createRoute(seniorId, seniorName, nickname))
                 }
             )
         }
@@ -431,7 +427,31 @@ fun AppNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToAddEditMedication = { reminderId ->
                     navController.navigate(Screen.AddEditMedication.createRoute(seniorId, reminderId))
+                },
+                onNavigateToAIChat = { id, name, nickname ->
+                    navController.navigate(Screen.CaregiverAIChat.createRoute(id, name, nickname))
                 }
+            )
+        }
+        
+        // ===== Caregiver AI 对话 =====
+        composable(
+            route = Screen.CaregiverAIChat.route,
+            arguments = listOf(
+                navArgument("seniorId") { type = NavType.StringType },
+                navArgument("seniorName") { type = NavType.StringType },
+                navArgument("nickname") { type = NavType.StringType }
+            )
+        ) { backStackEntry ->
+            val seniorId = backStackEntry.arguments?.getString("seniorId") ?: ""
+            val seniorName = backStackEntry.arguments?.getString("seniorName") ?: ""
+            val nickname = backStackEntry.arguments?.getString("nickname") ?: ""
+            
+            CaregiverAIChatScreen(
+                seniorId = seniorId,
+                seniorName = seniorName,
+                nickname = nickname,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         

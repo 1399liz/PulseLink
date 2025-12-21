@@ -5,7 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.alvin.pulselink.data.local.FontSize
 import com.alvin.pulselink.data.local.FontSizePreferencesManager
 import com.alvin.pulselink.domain.usecase.ChangePasswordUseCase
+import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
+import com.alvin.pulselink.domain.repository.SeniorProfileRepository
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +19,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+
     private val fontSizePreferencesManager: FontSizePreferencesManager,
-    private val changePasswordUseCase: ChangePasswordUseCase
+    private val changePasswordUseCase: ChangePasswordUseCase,
+    private val firebaseAuth: FirebaseAuth,
+    private val seniorProfileRepository: SeniorProfileRepository,
+    private val caregiverRelationRepository: CaregiverRelationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -34,6 +42,38 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private var currentSeniorProfileId: String? = null
+
+    init {
+        loadPrivacySettings()
+    }
+
+    private fun loadPrivacySettings() {
+        val authUid = firebaseAuth.currentUser?.uid
+        if (authUid.isNullOrBlank()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val profile = seniorProfileRepository.getProfileByUserId(authUid).getOrNull()
+                ?: seniorProfileRepository.getProfileById(authUid).getOrNull()
+
+            if (profile == null) {
+                _uiState.update { it.copy(isLoading = false) }
+                return@launch
+            }
+
+            currentSeniorProfileId = profile.id
+            _uiState.update {
+                it.copy(
+                    shareHealthDataWithCaregiver = profile.shareHealthDataWithCaregiver,
+                    shareReminderDataWithCaregiver = profile.shareReminderDataWithCaregiver,
+                    allowAiReadPersonalData = profile.allowAiReadPersonalData,
+                    isLoading = false
+                )
+            }
+        }
+    }
+
     fun setFontSize(fontSize: FontSize) {
         _uiState.update { it.copy(fontSize = fontSize) }
         viewModelScope.launch {
@@ -41,19 +81,115 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun toggleShareDataWithFamily(enabled: Boolean) {
-        _uiState.update { it.copy(shareDataWithFamily = enabled) }
-        // TODO: Save to preferences
+    /**
+     * Master toggle:
+     * - Off => disables BOTH health + reminder sharing
+     * - On  => enables BOTH health + reminder sharing
+     */
+    fun toggleShareDataWithCaregiver(enabled: Boolean) {
+        val newHealth = enabled
+        val newReminders = enabled
+
+        _uiState.update {
+            it.copy(
+                shareHealthDataWithCaregiver = newHealth,
+                shareReminderDataWithCaregiver = newReminders
+            )
+        }
+
+        persistPrivacySettings(
+            shareHealth = newHealth,
+            shareReminders = newReminders,
+            allowAiReadPersonalData = _uiState.value.allowAiReadPersonalData
+        )
+
+        propagateSharingToCaregivers(shareHealth = newHealth, shareReminders = newReminders)
     }
 
-    fun toggleHealthData(enabled: Boolean) {
-        _uiState.update { it.copy(healthData = enabled) }
-        // TODO: Save to preferences
+    fun toggleShareHealthDataWithCaregiver(enabled: Boolean) {
+        val newHealth = enabled
+        val current = _uiState.value
+
+        _uiState.update { it.copy(shareHealthDataWithCaregiver = newHealth) }
+        persistPrivacySettings(
+            shareHealth = newHealth,
+            shareReminders = current.shareReminderDataWithCaregiver,
+            allowAiReadPersonalData = current.allowAiReadPersonalData
+        )
+        propagateSharingToCaregivers(shareHealth = newHealth, shareReminders = current.shareReminderDataWithCaregiver)
     }
 
-    fun toggleActivityData(enabled: Boolean) {
-        _uiState.update { it.copy(activityData = enabled) }
-        // TODO: Save to preferences
+    fun toggleShareReminderDataWithCaregiver(enabled: Boolean) {
+        val newReminders = enabled
+        val current = _uiState.value
+
+        _uiState.update { it.copy(shareReminderDataWithCaregiver = newReminders) }
+        persistPrivacySettings(
+            shareHealth = current.shareHealthDataWithCaregiver,
+            shareReminders = newReminders,
+            allowAiReadPersonalData = current.allowAiReadPersonalData
+        )
+        propagateSharingToCaregivers(shareHealth = current.shareHealthDataWithCaregiver, shareReminders = newReminders)
+    }
+
+    /**
+     * Whether AI chat is allowed to read personal-related information.
+     * This includes health context, medication/reminder records, etc.
+     */
+    fun toggleAllowAiReadPersonalData(enabled: Boolean) {
+        val current = _uiState.value
+        _uiState.update { it.copy(allowAiReadPersonalData = enabled) }
+        persistPrivacySettings(
+            shareHealth = current.shareHealthDataWithCaregiver,
+            shareReminders = current.shareReminderDataWithCaregiver,
+            allowAiReadPersonalData = enabled
+        )
+    }
+
+    private fun persistPrivacySettings(
+        shareHealth: Boolean,
+        shareReminders: Boolean,
+        allowAiReadPersonalData: Boolean
+    ) {
+        val seniorId = currentSeniorProfileId ?: return
+
+        viewModelScope.launch {
+            seniorProfileRepository.getProfileById(seniorId)
+                .onSuccess { profile ->
+                    seniorProfileRepository.updateProfile(
+                        profile.copy(
+                            shareHealthDataWithCaregiver = shareHealth,
+                            shareReminderDataWithCaregiver = shareReminders,
+                            allowAiReadPersonalData = allowAiReadPersonalData
+                        )
+                    )
+                }
+        }
+    }
+
+    private fun propagateSharingToCaregivers(
+        shareHealth: Boolean,
+        shareReminders: Boolean
+    ) {
+        val seniorId = currentSeniorProfileId ?: return
+
+        viewModelScope.launch {
+            caregiverRelationRepository.getActiveRelationsBySenior(seniorId)
+                .onSuccess { relations ->
+                    relations.forEach { relation ->
+                        caregiverRelationRepository.updatePermissions(
+                            relationId = relation.id,
+                            canViewHealthData = shareHealth,
+                            canEditHealthData = if (shareHealth) relation.canEditHealthData else false,
+                            canViewReminders = shareReminders,
+                            // Reminder data is what caregivers use to manage reminders; if disabled, disable edit.
+                            // When re-enabled via global privacy toggle, restore edit access.
+                            canEditReminders = shareReminders,
+                            canApproveRequests = relation.canApproveRequests
+                        )
+                    }
+                }
+        }
     }
 
     fun clearChatHistory() {

@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.DailyReportView
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.PeriodSummaryView
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.ReportsViewModel
+import com.alvin.pulselink.presentation.common.components.NoPermissionView
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -33,6 +34,7 @@ import java.util.*
 @Composable
 fun ReportsTab(
     seniorId: String,
+    canViewHealthData: Boolean = true,
     viewModel: ReportsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -40,7 +42,18 @@ fun ReportsTab(
     var selectedDate by remember { mutableStateOf(Date()) }
     
     LaunchedEffect(seniorId) {
-        viewModel.loadDailyReport(seniorId, selectedDate)
+        if (canViewHealthData) {
+            viewModel.loadDailyReport(seniorId, selectedDate)
+        }
+    }
+    
+    // 权限检查
+    if (!canViewHealthData) {
+        NoPermissionView(
+            title = "No Health Data Access",
+            message = "You don't have permission to view health reports. Please contact the senior to grant you access."
+        )
+        return
     }
     
     Column(

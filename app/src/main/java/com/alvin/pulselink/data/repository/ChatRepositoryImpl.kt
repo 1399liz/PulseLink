@@ -73,6 +73,7 @@ class ChatRepositoryImpl @Inject constructor(
                         val statusString = doc.getString("status") ?: "normal"
                         val messageStatus = when (statusString) {
                             "blocked" -> com.alvin.pulselink.domain.model.MessageStatus.BLOCKED
+                            "interrupted" -> com.alvin.pulselink.domain.model.MessageStatus.INTERRUPTED
                             else -> com.alvin.pulselink.domain.model.MessageStatus.NORMAL
                         }
                         
@@ -102,10 +103,13 @@ class ChatRepositoryImpl @Inject constructor(
     
     override suspend fun saveMessage(message: ChatMessage): Result<Unit> {
         return try {
+            Log.d(TAG, "📝 saveMessage called, message.id='${message.id}'")
             val uid = firebaseAuth.currentUser?.uid
             if (uid == null) {
+                Log.e(TAG, "❌ User not authenticated")
                 return Result.failure(IllegalStateException("User not authenticated"))
             }
+            Log.d(TAG, "✅ User authenticated, uid=$uid")
             
             val messageData = hashMapOf(
                 "text" to message.text,
@@ -113,20 +117,24 @@ class ChatRepositoryImpl @Inject constructor(
                 "timestamp" to FieldValue.serverTimestamp(), // 使用服务器时间戳确保顺序正确
                 "status" to when (message.status) {
                     com.alvin.pulselink.domain.model.MessageStatus.BLOCKED -> "blocked"
+                    com.alvin.pulselink.domain.model.MessageStatus.INTERRUPTED -> "interrupted"
                     else -> "normal"
                 }
             )
             
             if (message.id.isEmpty()) {
                 // Create new message with auto-generated ID
+                Log.d(TAG, "📤 Creating new message with auto-generated ID...")
                 firestore
                     .collection(COLLECTION_CHAT)
                     .document(uid)
                     .collection("messages")
                     .add(messageData)
                     .await()
+                Log.d(TAG, "✅ New message created")
             } else {
                 // Update existing message
+                Log.d(TAG, "📤 Updating message with ID: ${message.id}")
                 firestore
                     .collection(COLLECTION_CHAT)
                     .document(uid)
@@ -134,12 +142,13 @@ class ChatRepositoryImpl @Inject constructor(
                     .document(message.id)
                     .set(messageData)
                     .await()
+                Log.d(TAG, "✅ Message updated")
             }
             
-            Log.d(TAG, "Message saved successfully")
+            Log.d(TAG, "✅ Message saved successfully")
             Result.success(Unit)
         } catch (e: Exception) {
-            Log.e(TAG, "Error saving message", e)
+            Log.e(TAG, "❌ Error saving message", e)
             Result.failure(e)
         }
     }

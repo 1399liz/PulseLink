@@ -92,7 +92,10 @@ class CaregiverRelationRepositoryImpl @Inject constructor(
                 avatarType = getString("avatarType") ?: "",
                 creatorId = getString("creatorId") ?: "",
                 createdAt = getLong("createdAt") ?: 0L,
-                registrationType = getString("registrationType") ?: SeniorProfile.REGISTRATION_CAREGIVER
+                registrationType = getString("registrationType") ?: SeniorProfile.REGISTRATION_CAREGIVER,
+                shareHealthDataWithCaregiver = getBoolean("shareHealthDataWithCaregiver") ?: true,
+                shareReminderDataWithCaregiver = getBoolean("shareReminderDataWithCaregiver") ?: true,
+                allowAiReadPersonalData = getBoolean("allowAiReadPersonalData") ?: true
             )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to parse profile ${id}", e)

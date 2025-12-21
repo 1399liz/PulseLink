@@ -14,5 +14,11 @@ data class SettingsUiState(
     val newPasswordError: String? = null,
     val confirmPasswordError: String? = null,
     val errorMessage: String? = null,
-    val successMessage: String? = null
-)
+    val successMessage: String? = null,
+    val shareHealthDataWithCaregiver: Boolean = true,
+    val shareReminderDataWithCaregiver: Boolean = true,
+    val allowAiReadPersonalData: Boolean = true,
+    )
+
+val SettingsUiState.shareDataWithCaregiver: Boolean
+    get() = shareHealthDataWithCaregiver || shareReminderDataWithCaregiver

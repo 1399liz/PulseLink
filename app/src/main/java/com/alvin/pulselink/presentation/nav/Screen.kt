@@ -114,6 +114,12 @@ sealed class Screen(val route: String) {
         }
     }
     
+    /** AI 对话页面 - caregiver 咨询老人信息 */
+    object CaregiverAIChat : Screen("caregiver/ai_chat/{seniorId}/{seniorName}/{nickname}") {
+        fun createRoute(seniorId: String, seniorName: String, nickname: String = "") = 
+            "caregiver/ai_chat/$seniorId/$seniorName/$nickname"
+    }
+    
     // ===== 测试页面 (开发用) =====
     object FirebaseTest : Screen("test/firebase")
 }

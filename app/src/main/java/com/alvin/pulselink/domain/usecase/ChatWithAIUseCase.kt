@@ -2,6 +2,7 @@ package com.alvin.pulselink.domain.usecase
 
 import android.util.Log
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -21,11 +22,15 @@ class ChatWithAIUseCase @Inject constructor(
      * 
      * @param message 用户消息
      * @param healthData 健康数据（可选），用于给 AI 提供上下文
+     * @param consultationId 咨询 ID（可选），caregiver 咨询时使用
+     * @param seniorProfileId 老人档案 ID（可选），用于 AI 访问老人的健康数据
      * @return AI 的回复文本
      */
     suspend operator fun invoke(
         message: String,
-        healthData: String? = null
+        healthData: String? = null,
+        consultationId: String? = null,
+        seniorProfileId: String? = null
     ): Result<String> {
         return try {
             Log.d(TAG, "=== ChatWithAI Start ===")
@@ -37,6 +42,13 @@ class ChatWithAIUseCase @Inject constructor(
                 "text" to message,
                 "healthData" to (healthData ?: "No recent data")
             )
+            
+            // 如果是 caregiver 咨询，添加相关参数
+            if (consultationId != null && seniorProfileId != null) {
+                data["consultationId"] = consultationId
+                data["seniorProfileId"] = seniorProfileId
+                Log.d(TAG, "Caregiver consultation: $consultationId for senior: $seniorProfileId")
+            }
             
             Log.d(TAG, "Request data: $data")
             
@@ -66,6 +78,10 @@ class ChatWithAIUseCase @Inject constructor(
                 Result.failure(Exception("Invalid response from AI - success: $success, reply is null: ${reply == null}"))
             }
             
+        } catch (e: CancellationException) {
+            // Important: don't convert cancellation into a failure result.
+            // Let callers treat user interruption as a normal flow.
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "=== ChatWithAI Failed ===", e)
             Log.e(TAG, "Exception type: ${e.javaClass.name}")

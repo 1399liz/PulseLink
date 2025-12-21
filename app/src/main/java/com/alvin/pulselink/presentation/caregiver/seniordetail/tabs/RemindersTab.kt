@@ -23,6 +23,7 @@ import com.alvin.pulselink.presentation.caregiver.seniordetail.components.Remind
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.RemindersViewModel
 import com.alvin.pulselink.domain.model.ReminderStatus
 import com.alvin.pulselink.presentation.common.components.PulseLinkScaffold
+import com.alvin.pulselink.presentation.common.components.NoPermissionView
 
 /**
  * Reminders Tab - 用药提醒管理
@@ -36,13 +37,26 @@ import com.alvin.pulselink.presentation.common.components.PulseLinkScaffold
 @Composable
 fun RemindersTab(
     seniorId: String,
+    canViewReminders: Boolean = true,
+    canEditReminders: Boolean = true,
     onNavigateToAddEdit: (reminderId: String?) -> Unit,
     viewModel: RemindersViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
     LaunchedEffect(seniorId) {
-        viewModel.loadReminders(seniorId)
+        if (canViewReminders) {
+            viewModel.loadReminders(seniorId)
+        }
+    }
+    
+    // 权限检查
+    if (!canViewReminders) {
+        NoPermissionView(
+            title = "No Reminders Access",
+            message = "You don't have permission to view medication reminders. Please contact the senior to grant you access."
+        )
+        return
     }
     
     PulseLinkScaffold(
@@ -75,13 +89,13 @@ fun RemindersTab(
                             color = Color(0xFF111827)
                         )
                         Text(
-                            text = if (uiState.permissions.canEditHealthData) {
+                            text = if (canEditReminders) {
                                 "Manage reminders for the senior"
                             } else {
                                 "View-only mode (no edit permission)"
                             },
                             fontSize = 13.scaledSp(),
-                            color = if (uiState.permissions.canEditHealthData) {
+                            color = if (canEditReminders) {
                                 Color(0xFF6B7280)
                             } else {
                                 Color(0xFFEF4444)
@@ -91,14 +105,14 @@ fun RemindersTab(
                     
                     Button(
                         onClick = {
-                            if (uiState.permissions.canEditHealthData) {
+                            if (canEditReminders) {
                                 onNavigateToAddEdit(null)
                             } else {
                                 viewModel.showPermissionError("你没有编辑权限，无法创建用药提醒")
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (uiState.permissions.canEditHealthData) {
+                            containerColor = if (canEditReminders) {
                                 Color(0xFF8B5CF6)
                             } else {
                                 Color(0xFFD1D5DB)
@@ -106,7 +120,7 @@ fun RemindersTab(
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        enabled = uiState.permissions.canEditHealthData
+                        enabled = uiState.permissions.canEditReminders
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
@@ -141,13 +155,13 @@ fun RemindersTab(
                         
                         ReminderItem(
                             reminder = reminder,
-                            canEdit = uiState.permissions.canEditHealthData,
+                            canEdit = uiState.permissions.canEditReminders,
                             isOwnReminder = isOwnReminder,
                             onToggle = { viewModel.toggleReminderStatus(reminder.id) },
                             onClick = {
-                                if (isOwnReminder && uiState.permissions.canEditHealthData) {
+                                if (isOwnReminder && uiState.permissions.canEditReminders) {
                                     onNavigateToAddEdit(reminder.id)
-                                } else if (!uiState.permissions.canEditHealthData) {
+                                } else if (!uiState.permissions.canEditReminders) {
                                     viewModel.showPermissionError("你没有编辑权限")
                                 } else {
                                     viewModel.showPermissionError("你只能编辑自己创建的提醒")
@@ -155,7 +169,7 @@ fun RemindersTab(
                             },
                             onDelete = { viewModel.deleteReminder(reminder.id) },
                             onPermissionDenied = {
-                                if (!uiState.permissions.canEditHealthData) {
+                                if (!uiState.permissions.canEditReminders) {
                                     viewModel.showPermissionError("你没有编辑权限")
                                 } else {
                                     viewModel.showPermissionError("你只能修改自己创建的提醒")

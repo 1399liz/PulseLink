@@ -16,7 +16,12 @@ data class SeniorProfile(
     val avatarType: String = "",            // 头像类型标识
     val creatorId: String = "",             // 创建者 UID（护理者代创建时的 UID）
     val createdAt: Long = System.currentTimeMillis(),
-    val registrationType: String = "CAREGIVER_CREATED"  // "SELF_REGISTERED" | "CAREGIVER_CREATED"
+    val registrationType: String = "CAREGIVER_CREATED",  // "SELF_REGISTERED" | "CAREGIVER_CREATED"
+    // Privacy / Sharing
+    val shareHealthDataWithCaregiver: Boolean = true,
+    val shareReminderDataWithCaregiver: Boolean = true,
+    // AI
+    val allowAiReadPersonalData: Boolean = true
 ) {
     companion object {
         const val REGISTRATION_SELF = "SELF_REGISTERED"

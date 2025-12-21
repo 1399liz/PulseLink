@@ -35,7 +35,7 @@ fun CareChatScreen(
     onNavigateBack: () -> Unit,
     onNavigateToHome: () -> Unit,
     onNavigateToProfile: () -> Unit,
-    onLovedOneClick: (String) -> Unit
+    onNavigateToAIChat: (seniorId: String, seniorName: String, nickname: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     
@@ -114,7 +114,13 @@ fun CareChatScreen(
                     items(uiState.lovedOnes) { lovedOne ->
                         ChatLovedOneCard(
                             lovedOne = lovedOne,
-                            onClick = { onLovedOneClick(lovedOne.id) }
+                            onClick = { 
+                                onNavigateToAIChat(
+                                    lovedOne.id, 
+                                    lovedOne.name, 
+                                    lovedOne.nickname
+                                )
+                            }
                         )
                     }
                 }
@@ -169,7 +175,7 @@ private fun EmptyChatState() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Chat,
+                    imageVector = Icons.AutoMirrored.Filled.Chat,
                     contentDescription = null,
                     tint = Color(0xFF9333EA),
                     modifier = Modifier.size(24.dp)

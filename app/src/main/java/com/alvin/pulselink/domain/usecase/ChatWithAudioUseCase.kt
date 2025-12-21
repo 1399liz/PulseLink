@@ -2,6 +2,7 @@ package com.alvin.pulselink.domain.usecase
 
 import android.util.Log
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -75,6 +76,8 @@ class ChatWithAudioUseCase @Inject constructor(
                 Result.failure(Exception("Invalid response from AI"))
             }
             
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "=== ChatWithAudio Failed ===", e)
             Log.e(TAG, "Exception type: ${e.javaClass.name}")

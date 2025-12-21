@@ -311,9 +311,37 @@ service cloud.firestore {
                     && canEditReminders(resource.data.seniorId);
     }
     
-    // 聊天记录
+    // Caregiver 咨询记录（独立于用户聊天记录）
+    match /chat_history/caregiver/{consultationId}/{document=**} {
+      function getCaregiverIdFromConsultation() {
+        // consultationId 格式: {caregiverId}_{seniorProfileId}
+        let parts = consultationId.split('_');
+        return parts[0];
+      }
+      
+      // 读写：只有该 caregiver 自己可以访问
+      allow read, write: if isAuthenticated() 
+                         && request.auth.uid == getCaregiverIdFromConsultation();
+    }
+    
+    // 普通用户的聊天记录
     match /chat_history/{userId}/{document=**} {
-      allow read, write: if isOwner(userId);
+      function isSeniorWithActiveCaregiver() {
+        // 检查当前用户是否是有权限访问此老人的护理者
+        // 需要找到 senior_profiles 中 userId == {userId} 的文档
+        // 然后检查是否有 active relation
+        return exists(/databases/$(database)/documents/caregiver_relations/$(request.auth.uid + '_' + userId))
+            && get(/databases/$(database)/documents/caregiver_relations/$(request.auth.uid + '_' + userId)).data.status == 'active';
+      }
+      
+      // 读取：用户自己 或 有 active 关系的护理者（通过 seniorId）
+      allow read: if isAuthenticated() && (
+        isOwner(userId)  // 老人自己
+        || isSeniorWithActiveCaregiver()  // 有权限的护理者
+      );
+      
+      // 写入：只有用户自己
+      allow write: if isOwner(userId);
     }
   }
 }

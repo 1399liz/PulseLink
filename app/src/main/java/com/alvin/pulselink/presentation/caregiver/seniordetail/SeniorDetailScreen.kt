@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
@@ -41,6 +42,7 @@ fun SeniorDetailScreen(
     seniorName: String,
     onNavigateBack: () -> Unit,
     onNavigateToAddEditMedication: (reminderId: String?) -> Unit = {},
+    onNavigateToAIChat: (seniorId: String, seniorName: String, nickname: String) -> Unit = { _, _, _ -> },
     viewModel: SeniorDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +82,20 @@ fun SeniorDetailScreen(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
+                                tint = Color.White
+                            )
+                        }
+                    },
+                    actions = {
+                        // AI Chat button
+                        IconButton(
+                            onClick = {
+                                onNavigateToAIChat(seniorId, seniorName, uiState.nickname)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Chat,
+                                contentDescription = "AI Chat",
                                 tint = Color.White
                             )
                         }
@@ -180,10 +196,18 @@ fun SeniorDetailScreen(
                 .padding(paddingValues)
         ) {
             when (selectedTabIndex) {
-                0 -> ReportsTab(seniorId = seniorId)
-                1 -> AlertsTab(seniorId = seniorId)
+                0 -> ReportsTab(
+                    seniorId = seniorId,
+                    canViewHealthData = uiState.permissions.canViewHealthData
+                )
+                1 -> AlertsTab(
+                    seniorId = seniorId,
+                    canViewHealthData = uiState.permissions.canViewHealthData
+                )
                 2 -> RemindersTab(
                     seniorId = seniorId,
+                    canViewReminders = uiState.permissions.canViewReminders,
+                    canEditReminders = uiState.permissions.canEditReminders,
                     onNavigateToAddEdit = onNavigateToAddEditMedication
                 )
             }

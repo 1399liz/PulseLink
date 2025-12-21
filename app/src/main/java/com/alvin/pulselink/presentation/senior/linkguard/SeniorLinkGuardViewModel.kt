@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.alvin.pulselink.domain.model.CaregiverRelation
 import com.alvin.pulselink.domain.repository.AuthRepository
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
+import com.alvin.pulselink.domain.repository.SeniorProfileRepository
 import com.alvin.pulselink.presentation.common.base.BaseViewModel
 import com.alvin.pulselink.presentation.common.state.ErrorDialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,7 +27,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SeniorLinkGuardViewModel @Inject constructor(
     private val caregiverRelationRepository: CaregiverRelationRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val seniorProfileRepository: SeniorProfileRepository
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(SeniorLinkGuardUiState())
@@ -69,8 +71,14 @@ class SeniorLinkGuardViewModel @Inject constructor(
             try {
                 val currentUser = authRepository.getCurrentUser()
                 val seniorId = currentUser?.id ?: return@launch
+                val authUid = authRepository.getCurrentUid() ?: return@launch
 
-                Log.d(TAG, "Loading bound caregivers for senior: $seniorId")
+                Log.d(TAG, "Loading bound caregivers for senior: $seniorId, authUid: $authUid")
+
+                // Get senior profile to check creator
+                val profileResult = seniorProfileRepository.getProfileByUserId(authUid)
+                val creatorId = profileResult.getOrNull()?.creatorId ?: ""
+                Log.d(TAG, "Senior profile creatorId: $creatorId")
 
                 caregiverRelationRepository.getActiveRelationsBySenior(seniorId)
                     .onSuccess { relations ->
@@ -86,7 +94,8 @@ class SeniorLinkGuardViewModel @Inject constructor(
                                 canEditHealthData = relation.canEditHealthData,
                                 canViewReminders = relation.canViewReminders,
                                 canEditReminders = relation.canEditReminders,
-                                canApproveRequests = relation.canApproveRequests
+                                canApproveRequests = relation.canApproveRequests,
+                                isCreator = relation.caregiverId == creatorId
                             )
                         }
                         
@@ -306,6 +315,130 @@ class SeniorLinkGuardViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * 一键关闭所有权限
+     */
+    fun disableAllPermissions(caregiverId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessing = true, errorMessage = null) }
+
+            try {
+                val currentUser = authRepository.getCurrentUser()
+                val seniorId = currentUser?.id ?: run {
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Error",
+                        message = "Unable to get user information"
+                    )
+                    return@launch
+                }
+
+                Log.d(TAG, "Disabling all permissions for caregiver: $caregiverId")
+
+                val relationId = CaregiverRelation.generateId(caregiverId, seniorId)
+                
+                caregiverRelationRepository.updatePermissions(
+                    relationId = relationId,
+                    canViewHealthData = false,
+                    canEditHealthData = false,
+                    canViewReminders = false,
+                    canEditReminders = false,
+                    canApproveRequests = false
+                ).onSuccess {
+                    Log.d(TAG, "All permissions disabled successfully")
+                    _uiState.update { it.copy(isProcessing = false) }
+                    showHeroSuccess("All permissions disabled")
+                    loadBoundCaregivers()
+                }.onFailure { error ->
+                    Log.e(TAG, "Failed to disable permissions", error)
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Update Failed",
+                        message = error.message ?: "Unable to disable permissions. Please try again."
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error disabling permissions", e)
+                _uiState.update { it.copy(isProcessing = false) }
+                _errorDialog.value = ErrorDialogState(
+                    title = "Error",
+                    message = e.message ?: "An unexpected error occurred"
+                )
+            }
+        }
+    }
+
+    /**
+     * 解除与护理者的链接
+     */
+    fun unlinkCaregiver(caregiverId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessing = true, errorMessage = null) }
+
+            try {
+                val currentUser = authRepository.getCurrentUser()
+                val seniorId = currentUser?.id ?: run {
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Error",
+                        message = "Unable to get user information"
+                    )
+                    return@launch
+                }
+                
+                val authUid = authRepository.getCurrentUid() ?: run {
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Error",
+                        message = "Unable to get authentication information"
+                    )
+                    return@launch
+                }
+
+                // Check if this caregiver is the creator
+                val profileResult = seniorProfileRepository.getProfileByUserId(authUid)
+                val creatorId = profileResult.getOrNull()?.creatorId ?: ""
+                
+                Log.d(TAG, "Checking creator: caregiverId=$caregiverId, creatorId=$creatorId")
+                
+                if (caregiverId == creatorId) {
+                    Log.d(TAG, "Cannot unlink creator: $caregiverId")
+                    _uiState.update { it.copy(isProcessing = false) }
+                    _errorDialog.value = ErrorDialogState(
+                        title = "Cannot Unlink Creator",
+                        message = "You cannot unlink the caregiver who created your account. They have special management permissions."
+                    )
+                    return@launch
+                }
+
+                Log.d(TAG, "Unlinking caregiver: $caregiverId")
+
+                caregiverRelationRepository.deleteRelation(caregiverId, seniorId)
+                    .onSuccess {
+                        Log.d(TAG, "Caregiver unlinked successfully")
+                        _uiState.update { it.copy(isProcessing = false) }
+                        showHeroSuccess("Caregiver unlinked")
+                        loadBoundCaregivers()
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "Failed to unlink caregiver", error)
+                        _uiState.update { it.copy(isProcessing = false) }
+                        _errorDialog.value = ErrorDialogState(
+                            title = "Unlink Failed",
+                            message = error.message ?: "Unable to unlink the caregiver. Please try again."
+                        )
+                    }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error unlinking caregiver", e)
+                _uiState.update { it.copy(isProcessing = false) }
+                _errorDialog.value = ErrorDialogState(
+                    title = "Error",
+                    message = e.message ?: "An unexpected error occurred"
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -334,5 +467,6 @@ data class BoundCaregiver(
     val canEditHealthData: Boolean,
     val canViewReminders: Boolean,
     val canEditReminders: Boolean,
-    val canApproveRequests: Boolean
+    val canApproveRequests: Boolean,
+    val isCreator: Boolean = false      // 是否是创建者（不可 unlink）
 )

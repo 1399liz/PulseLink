@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.seniordetail.components.AlertItem
 import com.alvin.pulselink.presentation.caregiver.seniordetail.viewmodels.AlertsViewModel
+import com.alvin.pulselink.presentation.common.components.NoPermissionView
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -36,13 +37,25 @@ import java.util.*
 @Composable
 fun AlertsTab(
     seniorId: String,
+    canViewHealthData: Boolean = true,
     viewModel: AlertsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var filterType by remember { mutableStateOf(AlertFilterType.ALL) }
     
     LaunchedEffect(seniorId) {
-        viewModel.loadAlerts(seniorId)
+        if (canViewHealthData) {
+            viewModel.loadAlerts(seniorId)
+        }
+    }
+    
+    // 权限检查
+    if (!canViewHealthData) {
+        NoPermissionView(
+            title = "No Health Data Access",
+            message = "You don't have permission to view health alerts and records. Please contact the senior to grant you access."
+        )
+        return
     }
     
     Column(

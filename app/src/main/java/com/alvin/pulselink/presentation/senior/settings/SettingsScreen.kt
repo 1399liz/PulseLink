@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -40,7 +41,6 @@ import com.alvin.pulselink.presentation.common.theme.scaledSp
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
-    onNavigateToPermissionManagement: () -> Unit = {}, // ⭐ 新增权限管理导航
     onNavigateHome: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {}
@@ -64,7 +64,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color(0xFF448AFF)
+                            tint = Color(0xFF2C3E50)
                         )
                     }
                 },
@@ -83,66 +83,6 @@ fun SettingsScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // ⭐ Permission Management Section
-            SettingsSection(
-                icon = Icons.Default.Security,
-                iconColor = Color(0xFFFF6B6B),
-                title = "权限管理"
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "管理护理者的访问权限和审批权限",
-                        fontSize = 14.scaledSp(),
-                        color = Color(0xFF5F6F7E),
-                        lineHeight = 20.scaledSp()
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // 进入权限管理页面的按钮
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToPermissionManagement() },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFF0F4FF)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ManageAccounts,
-                                    contentDescription = null,
-                                    tint = Color(0xFF448AFF),
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Text(
-                                    text = "管理护理者权限",
-                                    fontSize = 16.scaledSp(),
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF2C3E50)
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = Color(0xFF5F6F7E)
-                            )
-                        }
-                    }
-                }
-            }
-
             // Display Section
             SettingsSection(
                 icon = Icons.Default.Window,
@@ -182,6 +122,26 @@ fun SettingsScreen(
                 }
             }
 
+            // Account Security Section
+            SettingsSection(
+                icon = Icons.Default.Lock,
+                iconColor = Color(0xFF8B5CF6),
+                title = "Account Security"
+            ) {
+                ChangePasswordSection(
+                    newPassword = uiState.newPassword,
+                    confirmPassword = uiState.confirmPassword,
+                    newPasswordError = uiState.newPasswordError,
+                    confirmPasswordError = uiState.confirmPasswordError,
+                    isLoading = uiState.isLoading,
+                    successMessage = uiState.successMessage,
+                    errorMessage = uiState.errorMessage,
+                    onNewPasswordChanged = viewModel::onNewPasswordChanged,
+                    onConfirmPasswordChanged = viewModel::onConfirmPasswordChanged,
+                    onChangePassword = viewModel::changePassword
+                )
+            }
+
             // Privacy & Data Section
             SettingsSection(
                 icon = Icons.Default.Shield,
@@ -189,30 +149,40 @@ fun SettingsScreen(
                 title = "Privacy & Data"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // Share Data with Family
+                    // Allow AI to read personal information (health / medication / reminders, etc.)
+                    SettingToggleItem(
+                        icon = Icons.Default.SmartToy,
+                        title = "Allow AI chat to read personal information",
+                        checked = uiState.allowAiReadPersonalData,
+                        onCheckedChange = viewModel::toggleAllowAiReadPersonalData
+                    )
+
+                    // Share Data with Caregiver (master)
                     SettingToggleItem(
                         icon = Icons.Default.Shield,
-                        title = "Share Data with Family",
-                        checked = uiState.shareDataWithFamily,
-                        onCheckedChange = viewModel::toggleShareDataWithFamily
+                        title = "Share Data with Caregiver",
+                        checked = uiState.shareDataWithCaregiver,
+                        onCheckedChange = viewModel::toggleShareDataWithCaregiver
                     )
 
                     // Health Data
                     SettingToggleItem(
                         icon = null,
                         title = "Health Data",
-                        checked = uiState.healthData,
-                        onCheckedChange = viewModel::toggleHealthData,
-                        modifier = Modifier.padding(start = 40.dp)
+                        checked = uiState.shareHealthDataWithCaregiver,
+                        onCheckedChange = viewModel::toggleShareHealthDataWithCaregiver,
+                        modifier = Modifier.padding(start = 40.dp),
+                        enabled = uiState.shareDataWithCaregiver
                     )
 
-                    // Activity Data
+                    // Reminder Data
                     SettingToggleItem(
                         icon = null,
-                        title = "Activity Data",
-                        checked = uiState.activityData,
-                        onCheckedChange = viewModel::toggleActivityData,
-                        modifier = Modifier.padding(start = 40.dp)
+                        title = "Reminder Data",
+                        checked = uiState.shareReminderDataWithCaregiver,
+                        onCheckedChange = viewModel::toggleShareReminderDataWithCaregiver,
+                        modifier = Modifier.padding(start = 40.dp),
+                        enabled = uiState.shareDataWithCaregiver
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -250,26 +220,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-
-            // Account Security Section
-            SettingsSection(
-                icon = Icons.Default.Lock,
-                iconColor = Color(0xFF8B5CF6),
-                title = "Account Security"
-            ) {
-                ChangePasswordSection(
-                    newPassword = uiState.newPassword,
-                    confirmPassword = uiState.confirmPassword,
-                    newPasswordError = uiState.newPasswordError,
-                    confirmPasswordError = uiState.confirmPasswordError,
-                    isLoading = uiState.isLoading,
-                    successMessage = uiState.successMessage,
-                    errorMessage = uiState.errorMessage,
-                    onNewPasswordChanged = viewModel::onNewPasswordChanged,
-                    onConfirmPasswordChanged = viewModel::onConfirmPasswordChanged,
-                    onChangePassword = viewModel::changePassword
-                )
             }
         }
     }
@@ -706,7 +656,8 @@ private fun SettingToggleItem(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -714,6 +665,7 @@ private fun SettingToggleItem(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -729,13 +681,19 @@ private fun SettingToggleItem(
                 text = title,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color(0xFF2C3E50)
+                color = if (enabled) Color(0xFF2C3E50) else Color(0xFF9E9E9E),
+                modifier = Modifier.weight(1f),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
+
+        Spacer(modifier = Modifier.width(12.dp))
 
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
                 checkedTrackColor = Color(0xFF9C27B0),

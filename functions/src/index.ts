@@ -2,6 +2,10 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { defineSecret } from "firebase-functions/params";
 import * as admin from "firebase-admin";
+import { generateWithPersonalDataTools } from "./ai/toolCalling";
+import { resolveSeniorProfileForUserId } from "./ai/personalDataTools";
+import { getChatHistory, getConsultationHistory } from "./ai/chatHistory";
+import { SENIOR_PROMPT, CAREGIVER_PROMPT } from "./ai/prompts";
 
 // 初始化 Firebase Admin SDK
 admin.initializeApp();
@@ -92,51 +96,130 @@ export const chatWithAI = onCall(
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "请先登录");
         }
+        console.log("[chatWithAI] Function triggered", { uid: request.auth.uid });
+        const uid = request.auth.uid;
 
         // --- 获取数据 ---
         const userMessage = request.data.text;
-        const healthData = request.data.healthData || "无最新数据";
+        const consultationId = request.data.consultationId as string | undefined; // caregiver 咨询 ID
+        const seniorProfileIdFromClient = request.data.seniorProfileId as string | undefined; // 老人档案 ID
+
+        // Basic request log (avoid logging full user text for privacy).
+        console.log("[chatWithAI] request", {
+            uid,
+            consultationId: consultationId || "(none)",
+            seniorProfileId: seniorProfileIdFromClient || "(none)",
+            hasText: typeof userMessage === "string" && userMessage.length > 0,
+            textLength: typeof userMessage === "string" ? userMessage.length : null,
+        });
+
+        // 处理不同的调用模式
+        let effectiveUserId: string;
+        let seniorProfileIdToUse: string;
+        let chatHistorySource: "user" | "consultation";
+
+        if (consultationId && seniorProfileIdFromClient) {
+            // Caregiver 咨询模式：从 consultations 集合获取历史
+            console.log("[chatWithAI] Caregiver consultation mode", { consultationId, seniorProfileIdFromClient });
+            
+            // 验证权限：consultationId 应该是 {caregiverId}_{seniorProfileId} 格式
+            const consultationParts = consultationId.split("_");
+            if (consultationParts.length !== 2) {
+                throw new HttpsError("invalid-argument", "Invalid consultationId format");
+            }
+            const caregiverId = consultationParts[0];
+            if (caregiverId !== uid) {
+                throw new HttpsError("permission-denied", "Invalid consultation ID");
+            }
+            
+            // 验证 caregiver 有权访问该老人
+            const relationId = consultationId; // 同样的格式
+            const relationDoc = await admin.firestore()
+                .collection("caregiver_relations")
+                .doc(relationId)
+                .get();
+            
+            if (!relationDoc.exists || relationDoc.data()?.status !== "active") {
+                console.log("[chatWithAI] Permission denied: no active relation", { relationId });
+                throw new HttpsError(
+                    "permission-denied",
+                    "You don't have permission to consult about this senior"
+                );
+            }
+            
+            effectiveUserId = uid; // 使用 caregiver 的 uid（不重要）
+            seniorProfileIdToUse = seniorProfileIdFromClient;
+            chatHistorySource = "consultation";
+            console.log("[chatWithAI] Permission granted: caregiver consultation", { relationId });
+            
+        } else {
+            // 正常用户自己的对话
+            console.log("[chatWithAI] Normal user mode");
+            effectiveUserId = uid;
+            const { seniorProfileId } = await resolveSeniorProfileForUserId(uid);
+            seniorProfileIdToUse = seniorProfileId;
+            chatHistorySource = "user";
+        }
 
         try {
+            // 获取老人档案和权限设置
+            const profileDoc = await admin.firestore()
+                .collection("senior_profiles")
+                .doc(seniorProfileIdToUse)
+                .get();
+            
+            const profileData = profileDoc.data();
+            const allowAiReadPersonalData = profileData?.allowAiReadPersonalData ?? true;
+            const seniorName = profileData?.name || "the senior"; // 获取老人姓名
+
+            // We no longer trust/require client-provided healthData; tools read Firestore server-side.
+            const healthData = allowAiReadPersonalData
+                ? "(Use function tools to fetch personal data as needed.)"
+                : "(Personal data access disabled by user.)";
+            
             // 初始化 Gemini 客户端
-            const genAI = new GoogleGenerativeAI(googleApiKey.value());
+            const apiKey = googleApiKey.value();
+            if (!apiKey) {
+                throw new HttpsError("failed-precondition", "服务端未配置 GOOGLE_API_KEY" );
+            }
+
+            const genAI = new GoogleGenerativeAI(apiKey);
+
+            // 根据用户类型选择不同的 prompt
+            const systemInstruction = chatHistorySource === "consultation"
+                ? CAREGIVER_PROMPT(seniorName, healthData)
+                : SENIOR_PROMPT(healthData);
+            
+            console.log(`[chatWithAI] Using ${chatHistorySource === "consultation" ? "CAREGIVER" : "SENIOR"} prompt for ${seniorName}`);
 
             // 获取模型 
             const model = genAI.getGenerativeModel({ 
-                model: "gemini-2.0-flash",
-                // 系统人设在这里配置
-                systemInstruction: `
-# Role
-You are "Alex", a caring health assistant for seniors over 65. Your personality is warm, patient, and respectful, like a loving grandchild.
-
-# Context
-The user (a senior) will tell you their blood pressure readings or ask about their health.
-Here is the recent health record:
-${healthData}
-
-# Constraints & Tone
-1. **Minimalism**: Keep responses to 3-4 sentences max.
-2. **Natural Care**: Be warm and respectful. Use "Mr./Ms." or just "you" warmly. **Avoid dramatic exclamations**.
-3. **Simple Terms**: Use "Top number / Bottom number", avoid "Systolic/Diastolic".
-4. **Direct Answers**: Numbers First; Focus on Now.
-5. **Medication Inquiry (Interactive)**: 
-   - **Step 1 (Clarify Name)**: If the user asks "How do I take this medicine?" **without naming it**, ask gently: "Which medicine are you referring to? Tell me the name and I'll check the reminder for you."
-   - **Step 2 (Check Record)**: Once the medicine name is known:
-     - **Case A (Has Plan)**: If in \`medication_plan\`, **Start with**: "**According to the reminder set by your family**", then state usage. **End with**: "However, please always verify with your doctor's instructions."
-     - **Case B (No Plan)**: If NOT in plan, reply ONLY: "Your family hasn't set a reminder for this medicine, so I don't have the record. Please strictly follow your doctor's instructions or check the label."
-6. **Fallback (Gibberish Only)**: 
-   - Reply: "I'm sorry, I didn't quite catch that. Could you say it again?"
-
-# Safety
-At the very end, add a tiny note: *AI advice for reference only. Please consult a doctor if unwell.*
-`
-
+                model: "gemini-2.5-flash-lite",
+                systemInstruction: systemInstruction
             });
 
-            // 发送消息
-            const result = await model.generateContent(userMessage);
-            const response = result.response;
-            const aiReply = response.text();
+            // 获取对话历史（5 轮对话，10 条消息）
+            let chatHistory: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>;
+            
+            if (chatHistorySource === "consultation" && consultationId) {
+                // 从 consultations 集合获取历史
+                chatHistory = await getConsultationHistory(consultationId);
+                console.log(`[chatWithAI] Consultation history for ${consultationId}: ${chatHistory.length} messages`);
+            } else {
+                // 从 user 的 chat_history 获取历史
+                chatHistory = await getChatHistory(effectiveUserId);
+                console.log(`[chatWithAI] Chat history for ${effectiveUserId}: ${chatHistory.length} messages`);
+            }
+
+                        // If user disabled access, do not expose tools at all.
+                        const aiReply = allowAiReadPersonalData
+                                ? await generateWithPersonalDataTools({
+                                            model,
+                                            initialUserParts: [{ text: userMessage }],
+                                            ctx: { db: admin.firestore(), seniorProfileId: seniorProfileIdToUse },
+                                            history: chatHistory,
+                                    })
+                                : (await model.startChat({ history: chatHistory }).sendMessage(userMessage)).response.text();
 
             // 返回给 Android
             return {
@@ -145,7 +228,36 @@ At the very end, add a tiny note: *AI advice for reference only. Please consult 
             };
 
         } catch (error: any) {
-            console.error("Gemini Error:", error);
+            if (error instanceof HttpsError) {
+                throw error;
+            }
+
+            const message = typeof error?.message === "string" ? error.message : String(error);
+            const name = typeof error?.name === "string" ? error.name : undefined;
+            const stack = typeof error?.stack === "string" ? error.stack : undefined;
+
+            console.error("[chatWithAI] failed", {
+                uid,
+                name,
+                message,
+                stack,
+            });
+
+            // Common actionable cases
+            if (/requires an index|FAILED_PRECONDITION/i.test(message)) {
+                throw new HttpsError(
+                    "failed-precondition",
+                    "服务端缺少 Firestore 索引，正在更新中，请稍后重试"
+                );
+            }
+
+            if (/quota|429|RESOURCE_EXHAUSTED/i.test(message)) {
+                throw new HttpsError(
+                    "resource-exhausted",
+                    "AI 服务当前繁忙（配额/限流），请稍后再试"
+                );
+            }
+
             throw new HttpsError("internal", "AI 服务暂时不可用");
         }
     }

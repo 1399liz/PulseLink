@@ -30,11 +30,11 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * 老人�?LinkGuard 页面
+ * 老人�?LinkGuard 页面
  * 
- * 功能�?
+ * 功能�?
  * - 显示待审批的 Caregiver 绑定请求
- * - 批准或拒绝请�?
+ * - 批准或拒绝请�?
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,13 +56,13 @@ fun SeniorLinkGuardScreen(
                     imageVector = Icons.Default.Error,
                     contentDescription = null,
                     tint = Color(0xFFEF4444),
-                    modifier = Modifier.size(64.dp)  // 老人端图标更�?
+                    modifier = Modifier.size(64.dp)  // 老人端图标更�?
                 )
             },
             title = {
                 Text(
                     text = errorState.title,
-                    fontSize = 24.scaledSp(),  // 老人端字体更�?
+                    fontSize = 24.scaledSp(),  // 老人端字体更�?
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
@@ -70,7 +70,7 @@ fun SeniorLinkGuardScreen(
             text = {
                 Text(
                     text = errorState.message,
-                    fontSize = 18.scaledSp(),  // 老人端字体更�?
+                    fontSize = 18.scaledSp(),  // 老人端字体更�?
                     lineHeight = 26.sp,
                     textAlign = TextAlign.Center
                 )
@@ -80,7 +80,7 @@ fun SeniorLinkGuardScreen(
                     onClick = { viewModel.dismissErrorDialog() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),  // 老人端按钮更�?
+                        .height(56.dp),  // 老人端按钮更�?
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF448AFF)
                     ),
@@ -88,7 +88,7 @@ fun SeniorLinkGuardScreen(
                 ) {
                     Text(
                         "OK",
-                        fontSize = 18.scaledSp(),  // 老人端字体更�?
+                        fontSize = 18.scaledSp(),  // 老人端字体更�?
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -141,7 +141,7 @@ fun SeniorLinkGuardScreen(
                 .padding(padding)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // �?Tab 切换
+                // �?Tab 切换
                 var selectedTab by remember { mutableStateOf(0) }
                 
                 TabRow(
@@ -173,7 +173,7 @@ fun SeniorLinkGuardScreen(
                     )
                 }
                 
-                // �?Tab 内容
+                // �?Tab 内容
                 Box(modifier = Modifier.weight(1f)) {
                     when {
                         uiState.isLoading -> {
@@ -184,7 +184,7 @@ fun SeniorLinkGuardScreen(
                         }
                         
                         selectedTab == 0 -> {
-                            // 待处理请�?
+                            // 待处理请�?
                             if (uiState.pendingRequests.isEmpty()) {
                                 EmptyRequestsState(Modifier.align(Alignment.Center))
                             } else {
@@ -214,6 +214,12 @@ fun SeniorLinkGuardScreen(
                                             canEditReminders = canEditReminders,
                                             canApproveRequests = canApproveRequests
                                         )
+                                    },
+                                    onDisableAllPermissions = { caregiverId ->
+                                        viewModel.disableAllPermissions(caregiverId)
+                                    },
+                                    onUnlinkCaregiver = { caregiverId ->
+                                        viewModel.unlinkCaregiver(caregiverId)
                                     }
                                 )
                             }
@@ -351,7 +357,7 @@ private fun LinkRequestCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // 申请者头�?
+            // 申请者头�?
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -371,7 +377,7 @@ private fun LinkRequestCard(
                     )
                 }
                 
-                // 时间指示�?
+                // 时间指示�?
                 Icon(
                     Icons.Default.AccessTime,
                     null,
@@ -579,7 +585,9 @@ private fun EmptyStateView(
 private fun BoundCaregiversList(
     caregivers: List<BoundCaregiver>,
     isProcessing: Boolean,
-    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
+    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onDisableAllPermissions: (String) -> Unit,
+    onUnlinkCaregiver: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -626,7 +634,9 @@ private fun BoundCaregiversList(
             BoundCaregiverCard(
                 caregiver = caregiver,
                 isProcessing = isProcessing,
-                onEditPermissions = onEditPermissions
+                onEditPermissions = onEditPermissions,
+                onDisableAllPermissions = onDisableAllPermissions,
+                onUnlinkCaregiver = onUnlinkCaregiver
             )
         }
         
@@ -643,10 +653,14 @@ private fun BoundCaregiversList(
 private fun BoundCaregiverCard(
     caregiver: BoundCaregiver,
     isProcessing: Boolean,
-    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit
+    onEditPermissions: (BoundCaregiver, Boolean, Boolean, Boolean, Boolean, Boolean) -> Unit,
+    onDisableAllPermissions: (String) -> Unit,
+    onUnlinkCaregiver: (String) -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showDisableAllConfirmDialog by remember { mutableStateOf(false) }
+    var showUnlinkConfirmDialog by remember { mutableStateOf(false) }
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -659,7 +673,7 @@ private fun BoundCaregiverCard(
                 .fillMaxWidth()
                 .padding(20.dp)
         ) {
-            // 护理者头部信�?
+            // 护理者头部信�?
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -689,13 +703,34 @@ private fun BoundCaregiverCard(
                     }
                     
                     Column(modifier = Modifier.weight(1f)) {
-                        // 显示caregiver的真实姓�?
-                        Text(
-                            text = if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
-                            fontSize = 18.scaledSp(),
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2C3E50)
-                        )
+                        // 显示caregiver的真实姓名
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "Caregiver",
+                                fontSize = 18.scaledSp(),
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF2C3E50)
+                            )
+                            // Creator 徽章
+                            if (caregiver.isCreator) {
+                                Surface(
+                                    color = Color(0xFFFFD700),
+                                    shape = RoundedCornerShape(4.dp),
+                                    modifier = Modifier.padding(start = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "CREATOR",
+                                        fontSize = 10.scaledSp(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF856404),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
                         Text(
                             text = caregiver.relationship,
                             fontSize = 14.scaledSp(),
@@ -754,7 +789,7 @@ private fun BoundCaregiverCard(
             
             Spacer(modifier = Modifier.height(16.dp))
             
-            // Permission settings - �?支持滚动
+            // Permission settings - �?支持滚动
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Permissions",
@@ -771,7 +806,7 @@ private fun BoundCaregiverCard(
                     Column(
                         modifier = Modifier
                             .padding(12.dp)
-                            .heightIn(max = 200.dp), // �?限制最大高�?
+                            .heightIn(max = 200.dp), // �?限制最大高�?
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         PermissionItem("View Health Data", caregiver.canViewHealthData)
@@ -782,10 +817,66 @@ private fun BoundCaregiverCard(
                     }
                 }
             }
+            
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            // 一键操作按钮
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // 一键关闭所有权限
+                OutlinedButton(
+                    onClick = { showDisableAllConfirmDialog = true },
+                    enabled = !isProcessing,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color(0xFFFF9800)
+                    ),
+                    border = BorderStroke(1.5.dp, Color(0xFFFF9800))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Block,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Disable All",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                
+                // 解除链接 (如果是创建者则禁用)
+                OutlinedButton(
+                    onClick = { showUnlinkConfirmDialog = true },
+                    enabled = !isProcessing && !caregiver.isCreator,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = if (caregiver.isCreator) Color.Gray else Color(0xFFEF4444)
+                    ),
+                    border = BorderStroke(1.5.dp, if (caregiver.isCreator) Color.Gray else Color(0xFFEF4444))
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LinkOff,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (caregiver.isCreator) "Creator" else "Unlink",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
     
-    // �?编辑权限对话�?
+    // �?编辑权限对话�?
     if (showEditDialog) {
         EditPermissionsDialog(
             caregiver = caregiver,
@@ -797,10 +888,221 @@ private fun BoundCaregiverCard(
             }
         )
     }
+    
+    // ⭐ 一键关闭所有权限确认对话框
+    if (showDisableAllConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDisableAllConfirmDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = Color(0xFFFF9800),
+                    modifier = Modifier.size(56.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Disable All Permissions?",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "This will disable all permissions for ${if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "this caregiver"}:",
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(Color(0xFFFFF4E6))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("• View Health Data", fontSize = 14.sp, color = Color(0xFF64748B))
+                            Text("• Edit Health Data", fontSize = 14.sp, color = Color(0xFF64748B))
+                            Text("• View Reminders", fontSize = 14.sp, color = Color(0xFF64748B))
+                            Text("• Edit Reminders", fontSize = 14.sp, color = Color(0xFF64748B))
+                            Text("• Approve Link Requests", fontSize = 14.sp, color = Color(0xFF64748B))
+                        }
+                    }
+                    Text(
+                        text = "They will remain linked but won't be able to access your data. You can re-enable permissions later.",
+                        fontSize = 14.sp,
+                        color = Color(0xFF64748B),
+                        lineHeight = 20.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDisableAllPermissions(caregiver.caregiverId)
+                        showDisableAllConfirmDialog = false
+                    },
+                    enabled = !isProcessing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFF9800)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isProcessing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Disable All Permissions", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showDisableAllConfirmDialog = false },
+                    enabled = !isProcessing,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Cancel", fontSize = 16.sp)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+    
+    // ⭐ 解除链接确认对话框
+    if (showUnlinkConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showUnlinkConfirmDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Error,
+                    contentDescription = null,
+                    tint = Color(0xFFEF4444),
+                    modifier = Modifier.size(56.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Unlink Caregiver?",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFFEF4444)
+                )
+            },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Are you sure you want to unlink ${if (caregiver.caregiverName.isNotBlank()) caregiver.caregiverName else "this caregiver"}?",
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(Color(0xFFFEF2F2)),
+                        border = BorderStroke(1.dp, Color(0xFFEF4444))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    null,
+                                    Modifier.size(20.dp),
+                                    tint = Color(0xFFEF4444)
+                                )
+                                Column {
+                                    Text(
+                                        "This action cannot be undone!",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFEF4444)
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "• They will lose all access to your health data",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Text(
+                                        "• They will be removed from your caregivers list",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                    Text(
+                                        "• They will need to send a new link request to reconnect",
+                                        fontSize = 13.sp,
+                                        color = Color(0xFF64748B)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onUnlinkCaregiver(caregiver.caregiverId)
+                        showUnlinkConfirmDialog = false
+                    },
+                    enabled = !isProcessing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFEF4444)
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isProcessing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text("Yes, Unlink Caregiver", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showUnlinkConfirmDialog = false },
+                    enabled = !isProcessing,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Cancel", fontSize = 16.sp)
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
 }
 
 /**
- * 权限项显�?
+ * 权限项显�?
  */
 @Composable
 private fun PermissionItem(
@@ -840,7 +1142,7 @@ private fun PermissionItem(
 }
 
 /**
- * 编辑权限对话�?
+ * 编辑权限对话�?
  */
 @Composable
 private fun EditPermissionsDialog(
@@ -892,12 +1194,12 @@ private fun EditPermissionsDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()), // �?支持滚动
+                    .verticalScroll(rememberScrollState()), // �?支持滚动
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 HorizontalDivider()
                 
-                // 权限开关列�?
+                // 权限开关列�?
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     PermissionSwitchItem(
                         icon = Icons.Default.Visibility,

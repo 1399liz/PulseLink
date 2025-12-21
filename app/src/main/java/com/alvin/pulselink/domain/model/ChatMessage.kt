@@ -22,5 +22,6 @@ enum class MessageType {
 
 enum class MessageStatus {
     NORMAL,    // 正常消息
-    BLOCKED    // 已被用户阻断
+    BLOCKED,   // 已被用户阻断（不显示）
+    INTERRUPTED // 用户主动中断（显示为占位提示）
 }
