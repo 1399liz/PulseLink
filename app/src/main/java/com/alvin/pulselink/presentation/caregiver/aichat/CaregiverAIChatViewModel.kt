@@ -3,8 +3,9 @@ package com.alvin.pulselink.presentation.caregiver.aichat
 import android.util.Log
 import android.util.Base64
 import androidx.lifecycle.viewModelScope
-import com.alvin.pulselink.data.speech.AudioRecorder
+import com.alvin.pulselink.data.speech.AudioRecorderManager
 import com.alvin.pulselink.domain.model.ChatMessage
+import com.alvin.pulselink.domain.model.MessageType
 import com.alvin.pulselink.domain.repository.ChatRepository
 import com.alvin.pulselink.domain.usecase.ChatWithAIUseCase
 import com.alvin.pulselink.domain.usecase.VoiceToTextUseCase
@@ -12,6 +13,7 @@ import com.alvin.pulselink.presentation.common.base.BaseViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.storage.FirebaseStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -27,6 +29,8 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import android.content.Context
+import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -38,8 +42,10 @@ class CaregiverAIChatViewModel @Inject constructor(
     private val chatWithAIUseCase: ChatWithAIUseCase,
     private val chatRepository: ChatRepository,
     private val firestore: FirebaseFirestore,
+    private val storage: FirebaseStorage,
     private val auth: FirebaseAuth,
     private val voiceToTextUseCase: VoiceToTextUseCase,
+    private val audioRecorderManager: AudioRecorderManager,
     @ApplicationContext private val context: Context
 ) : BaseViewModel() {
 
@@ -48,9 +54,37 @@ class CaregiverAIChatViewModel @Inject constructor(
 
     private var aiResponseJob: Job? = null
 
-    private val audioRecorder = AudioRecorder(context)
+    // private val audioRecorder = AudioRecorder(context) // Removed in favor of AudioRecorderManager
+    // But AudioRecorderManager doesn't expose getMaxAmplitude directly in the interface I saw?
+    // Wait, I need to check AudioRecorderManager again.
+    // It has startRecording, stopRecording. It does NOT have getMaxAmplitude.
+    // So I might need to keep AudioRecorder for amplitude or update AudioRecorderManager.
+    // However, AssistantViewModel uses AudioRecorder (not Manager) for amplitude?
+    // Let's check AssistantViewModel again.
+    // private val audioRecorder = com.alvin.pulselink.data.speech.AudioRecorder(context)
+    // It uses AudioRecorder directly!
+    
+    // So I should stick with AudioRecorder for now to avoid breaking changes, 
+    // but I will implement the upload logic.
+    
+    private val audioRecorder = com.alvin.pulselink.data.speech.AudioRecorder(context)
+    private val audioPlayer = com.alvin.pulselink.data.speech.AudioPlayer(context)
     private var amplitudeJob: Job? = null
     private var recordingStartTime = 0L
+
+    init {
+        observeAudioPlayback()
+    }
+
+    private fun observeAudioPlayback() {
+        viewModelScope.launch {
+            audioPlayer.isPlaying.collect { isPlaying ->
+                if (!isPlaying) {
+                    _uiState.update { it.copy(playingMessageId = null) }
+                }
+            }
+        }
+    }
 
     companion object {
         private const val TAG = "CaregiverAIChatVM"
@@ -124,7 +158,7 @@ class CaregiverAIChatViewModel @Inject constructor(
                     return@addSnapshotListener
                 }
                 
-                val messages = snapshot?.documents?.mapNotNull { doc ->
+                val allMessages = snapshot?.documents?.mapNotNull { doc ->
                     try {
                         // 解析timestamp
                         val timestamp = try {
@@ -141,17 +175,23 @@ class CaregiverAIChatViewModel @Inject constructor(
                             else -> com.alvin.pulselink.domain.model.MessageStatus.NORMAL
                         }
                         
-                        // 只显示 NORMAL 状态的消息
-                        if (messageStatus != com.alvin.pulselink.domain.model.MessageStatus.NORMAL) {
-                            return@mapNotNull null
+                        // 解析消息类型
+                        val typeString = doc.getString("type") ?: "text"
+                        val messageType = when (typeString) {
+                            "audio" -> MessageType.AUDIO
+                            else -> MessageType.TEXT
                         }
-                        
+
                         ChatMessage(
                             id = doc.id,
                             text = doc.getString("text") ?: "",
                             fromAssistant = doc.getBoolean("fromAssistant") ?: false,
                             timestamp = timestamp,
                             status = messageStatus,
+                            type = messageType,
+                            audioGcsUri = doc.getString("audioGcsUri"),
+                            audioDownloadUrl = doc.getString("audioDownloadUrl"),
+                            duration = (doc.getLong("duration") ?: 0L).toInt(),
                             userId = "" // consultationId 作为集合路径，不需要 userId
                         )
                     } catch (e: Exception) {
@@ -160,7 +200,43 @@ class CaregiverAIChatViewModel @Inject constructor(
                     }
                 } ?: emptyList()
                 
+                Log.d(TAG, "========== Caregiver Chat History Update ==========")
+                Log.d(TAG, "Received ${allMessages.size} messages from Firestore")
+                
+                // 过滤掉 BLOCKED 状态和临时消息
+                val messages = allMessages.filter { msg ->
+                    if (msg.status == com.alvin.pulselink.domain.model.MessageStatus.BLOCKED) {
+                        Log.d(TAG, "Filtering out BLOCKED message: ${msg.id}")
+                        false
+                    } else if (msg.id.startsWith("temp_")) {
+                        Log.d(TAG, "Filtering out temporary message: ${msg.id}")
+                        false
+                    } else {
+                        true
+                    }
+                }
+                
+                Log.d(TAG, "After filtering: ${messages.size} NORMAL messages")
+                
+                // 检查是否有新的 AI 回复
+                val newAiMessage = messages.lastOrNull()
+                val shouldStopSending = if (newAiMessage?.fromAssistant == true && _uiState.value.sending) {
+                    Log.d(TAG, "✅ AI reply received (ID: ${newAiMessage.id}), clearing sending state")
+                    true
+                } else {
+                    false
+                }
+                
+                Log.d(TAG, "📥 Updating UI with ${messages.size} messages, sending=$shouldStopSending")
+                
                 trySend(messages)
+                
+                // 如果收到 AI 回复，关闭 sending 状态
+                if (shouldStopSending) {
+                    _uiState.update { it.copy(sending = false) }
+                }
+                
+                Log.d(TAG, "====================================================")
             }
         
         awaitClose { listener.remove() }
@@ -228,7 +304,7 @@ class CaregiverAIChatViewModel @Inject constructor(
 
     fun onMicReleased() {
         if (!_uiState.value.isRecording) return
-        Log.d(TAG, "Caregiver recording released, transcribing...")
+        Log.d(TAG, "Caregiver recording released, processing...")
 
         val duration = System.currentTimeMillis() - recordingStartTime
         if (duration < 1200) {
@@ -253,37 +329,108 @@ class CaregiverAIChatViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(isRecording = false, recordingAmplitude = 0f, sending = true, error = null) }
+        // 立即更新UI状态
+        _uiState.update { 
+            it.copy(
+                isRecording = false,
+                recordingAmplitude = 0f
+            ) 
+        }
+        
+        // 1. 计算音频时长
+        val audioDuration = getAudioDuration(audioFile)
+        Log.d(TAG, "Audio duration: ${audioDuration}s")
+        
+        // 2. 乐观更新：立即在 UI 显示临时音频消息 + thinking 状态
+        val tempAudioMessage = ChatMessage(
+            id = "temp_audio_${System.currentTimeMillis()}",
+            text = "",
+            fromAssistant = false,
+            type = MessageType.AUDIO,
+            audioGcsUri = null,
+            audioDownloadUrl = audioFile.absolutePath, // 临时使用本地路径
+            duration = audioDuration,
+            timestamp = System.currentTimeMillis()
+        )
+        
+        val currentMessages = _uiState.value.messages.toMutableList()
+        currentMessages.add(tempAudioMessage)
+        _uiState.update { 
+            it.copy(
+                messages = currentMessages,
+                sending = true,  // 立即显示 thinking 状态
+                error = null
+            ) 
+        }
+        
+        Log.d(TAG, "Displayed temporary audio message + thinking state in UI, uploading in background...")
 
+        // 3. 后台异步上传和发送
         aiResponseJob?.cancel()
         aiResponseJob = viewModelScope.launch {
             try {
-                val base64Audio = Base64.encodeToString(audioFile.readBytes(), Base64.NO_WRAP)
-                val transcription = voiceToTextUseCase(base64Audio)
+                // Upload and send voice message
+                sendVoiceMessage(audioFile, audioDuration)
                 audioFile.delete()
-
-                if (transcription.isSuccess) {
-                    val text = (transcription.getOrNull() ?: "").trim()
-                    if (text.isBlank()) {
-                        _uiState.update { it.copy(sending = false, error = "Could not recognize speech") }
-                        return@launch
-                    }
-
-                    // Use the existing message flow (saves to consultation + calls AI)
-                    sendTextMessage(text)
-                } else {
-                    val err = transcription.exceptionOrNull()
-                    _uiState.update { it.copy(sending = false, error = err?.message ?: "Voice transcription failed") }
-                }
+                Log.d(TAG, "Voice upload completed, keeping thinking state")
+                // 不删除临时消息，让Firestore监听自然替换它
             } catch (e: CancellationException) {
                 _uiState.update { it.copy(sending = false) }
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Voice transcription error", e)
+                Log.e(TAG, "Voice message error", e)
                 try { audioFile.delete() } catch (_: Exception) {}
-                _uiState.update { it.copy(sending = false, error = e.message ?: "Voice transcription failed") }
+                // 删除临时消息
+                val updatedMessages = _uiState.value.messages.toMutableList().apply {
+                    removeAll { it.id == tempAudioMessage.id }
+                }
+                _uiState.update { 
+                    it.copy(
+                        messages = updatedMessages,
+                        sending = false, 
+                        error = e.message ?: "Failed to send voice message"
+                    ) 
+                }
             }
         }
+    }
+
+    private suspend fun sendVoiceMessage(audioFile: File, duration: Int) {
+        val consultationId = _uiState.value.consultationId
+        if (consultationId.isEmpty()) return
+
+        val fileName = "${UUID.randomUUID()}.m4a"
+        val storageRef = storage.reference
+            .child("voice_messages")
+            .child("caregiver")
+            .child(consultationId)
+            .child(fileName)
+
+        Log.d(TAG, "Uploading voice message to: ${storageRef.path}")
+        
+        // Upload
+        storageRef.putFile(android.net.Uri.fromFile(audioFile)).await()
+        val downloadUrl = storageRef.downloadUrl.await().toString()
+        // 去掉路径前导斜杠，避免双斜杠
+        val path = storageRef.path.trimStart('/')
+        val gcsUri = "gs://${storageRef.bucket}/$path"
+
+        Log.d(TAG, "Upload complete. GCS: $gcsUri")
+        Log.d(TAG, "Download URL: $downloadUrl")
+
+        // Save to Firestore
+        val message = ChatMessage(
+            id = "",
+            text = "",
+            fromAssistant = false,
+            type = MessageType.AUDIO,
+            audioGcsUri = gcsUri,
+            audioDownloadUrl = downloadUrl,
+            duration = duration,
+            timestamp = System.currentTimeMillis()
+        )
+        
+        saveConsultationMessage(consultationId, message)
     }
 
     /**
@@ -343,17 +490,10 @@ class CaregiverAIChatViewModel @Inject constructor(
 
                 if (aiResult.isSuccess) {
                     val reply = aiResult.getOrNull() ?: "Sorry, I couldn't process that."
-                    Log.d(TAG, "AI reply received")
+                    Log.d(TAG, "AI reply received: ${reply.take(50)}...")
 
-                    // 保存 AI 回复到 consultation
-                    val aiReply = ChatMessage(
-                        id = "",
-                        text = reply,
-                        fromAssistant = true,
-                        timestamp = System.currentTimeMillis()
-                    )
-
-                    saveConsultationMessage(consultationId, aiReply)
+                    // ✅ Cloud Function 已经保存了 AI 回复，这里不需要再保存
+                    // Firestore 监听器会自动更新 UI
                     _uiState.update { it.copy(sending = false) }
                 } else {
                     val error = aiResult.exceptionOrNull()
@@ -385,17 +525,28 @@ class CaregiverAIChatViewModel @Inject constructor(
      * 保存消息到咨询集合
      */
     private suspend fun saveConsultationMessage(consultationId: String, message: ChatMessage) {
-        firestore
+        val data = hashMapOf<String, Any>(
+            "text" to message.text,
+            "fromAssistant" to message.fromAssistant,
+            "timestamp" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+            "status" to "normal",
+            "type" to (if (message.type == MessageType.AUDIO) "audio" else "text")
+        )
+        
+        if (message.type == MessageType.AUDIO) {
+            data["audioGcsUri"] = message.audioGcsUri ?: ""
+            data["audioDownloadUrl"] = message.audioDownloadUrl ?: ""
+            data["duration"] = message.duration
+        }
+
+        val docRef = firestore
             .collection(COLLECTION_CHAT_HISTORY)
             .document("caregiver")
             .collection(consultationId)
-            .add(mapOf(
-                "text" to message.text,
-                "fromAssistant" to message.fromAssistant,
-                "timestamp" to message.timestamp,
-                "status" to "normal"
-            ))
+            .add(data)
             .await()
+        
+        Log.d(TAG, "Message saved with ID: ${docRef.id}, GCS: ${message.audioGcsUri}")
     }
 
     /**
@@ -412,11 +563,49 @@ class CaregiverAIChatViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
+    fun playAudioMessage(messageId: String, downloadUrl: String) {
+        viewModelScope.launch {
+            try {
+                if (downloadUrl.isBlank()) return@launch
+                
+                if (_uiState.value.playingMessageId != null) {
+                    audioPlayer.stop()
+                }
+                
+                _uiState.update { it.copy(playingMessageId = messageId) }
+                audioPlayer.playUrl(downloadUrl)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to play audio", e)
+                _uiState.update { it.copy(playingMessageId = null, error = "Failed to play audio") }
+            }
+        }
+    }
+
+    fun stopAudioPlayback() {
+        audioPlayer.stop()
+        _uiState.update { it.copy(playingMessageId = null) }
+    }
+
+    private fun getAudioDuration(file: File): Int {
+        return try {
+            val mediaPlayer = android.media.MediaPlayer()
+            mediaPlayer.setDataSource(file.absolutePath)
+            mediaPlayer.prepare()
+            val durationMs = mediaPlayer.duration
+            mediaPlayer.release()
+            (durationMs / 1000) // 转换为秒
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get audio duration", e)
+            0
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         aiResponseJob?.cancel()
         amplitudeJob?.cancel()
         audioRecorder.destroy()
+        audioPlayer.destroy()
     }
 }
 
@@ -432,5 +621,6 @@ data class CaregiverAIChatUiState(
     val isRecording: Boolean = false,
     val recordingAmplitude: Float = 0f,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val playingMessageId: String? = null
 )

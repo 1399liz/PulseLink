@@ -7,6 +7,54 @@ import { resolveSeniorProfileForUserId } from "./ai/personalDataTools";
 import { getChatHistory, getConsultationHistory } from "./ai/chatHistory";
 import { SENIOR_PROMPT, CAREGIVER_PROMPT } from "./ai/prompts";
 
+// 智能过滤历史消息中的权限错误 - 基于元数据而非文本匹配
+function filterSensitiveHistory(
+    history: Array<{ role: "user" | "model"; parts: Array<{ text: string }>; metadata?: { permissionError?: boolean } }>,
+    canViewHealthData: boolean,
+    canViewReminders: boolean
+): Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> {
+    
+    return history.map(msg => {
+        // 保留用户提问（不过滤）
+        if (msg.role === "user") {
+            return { role: msg.role, parts: msg.parts };
+        }
+        
+        // 🔑 基于元数据过滤：如果消息被标记为权限错误
+        if (msg.metadata?.permissionError === true) {
+            // 如果现在有权限，替换为"权限已恢复"提示
+            if (canViewHealthData || canViewReminders) {
+                console.log(`✅ Filtered previous permission error - access now granted`);
+                return {
+                    role: "model" as const,
+                    parts: [{ text: "[Previous access issue resolved - you now have permission. Please ask your question again.]" }]
+                };
+            }
+            // 如果仍无权限，保留原消息（让用户知道一直没权限）
+        }
+        
+        return { role: msg.role, parts: msg.parts };
+    });
+}
+
+// 检测权限是否被降级
+function detectPermissionDowngrade(
+    currentPermissions: { canViewHealthData: boolean; canViewReminders: boolean },
+    historyLength: number
+): string {
+    // 如果有历史记录但无任何权限，说明可能被降级
+    if (historyLength > 0 && !currentPermissions.canViewHealthData && !currentPermissions.canViewReminders) {
+        return `\n\n⚠️ PERMISSION CHANGE DETECTED: The caregiver previously had access but permissions have been revoked. Do NOT reference any specific health data from previous messages.`;
+    }
+    
+    // 如果有历史但只有部分权限
+    if (historyLength > 0 && (!currentPermissions.canViewHealthData || !currentPermissions.canViewReminders)) {
+        return `\n\n⚠️ LIMITED ACCESS: Some permissions have been restricted. Only use tools you have current access to.`;
+    }
+    
+    return "";
+}
+
 // 初始化 Firebase Admin SDK
 admin.initializeApp();
 
@@ -17,7 +65,7 @@ const googleApiKey = defineSecret("GOOGLE_API_KEY");
 export { transcribeAudio } from "./transcribe";
 
 // 导出语音消息自动处理函数
-export { onNewChatMessage } from "./chatWithAudio";
+export { onNewChatMessage, onNewCaregiverChatMessage } from "./chatWithAudio";
 
 // 语音转文字 Cloud Function
 export const voiceToText = onCall(
@@ -147,6 +195,28 @@ export const chatWithAI = onCall(
                 );
             }
             
+            // ⚠️ 获取细粒度权限
+            const relationData = relationDoc.data();
+            const canViewHealthData = relationData?.canViewHealthData === true;
+            const canViewReminders = relationData?.canViewReminders === true;
+            
+            console.log("[chatWithAI] Caregiver permissions", { 
+                relationId, 
+                canViewHealthData, 
+                canViewReminders,
+                rawData: { 
+                    canViewHealthData: relationData?.canViewHealthData,
+                    canViewReminders: relationData?.canViewReminders
+                }
+            });
+            
+            // 保存权限信息供后续使用
+            (request as any).caregiverPermissions = {
+                canViewHealthData,
+                canViewReminders,
+                canEditHealthData: false
+            };
+            
             effectiveUserId = uid; // 使用 caregiver 的 uid（不重要）
             seniorProfileIdToUse = seniorProfileIdFromClient;
             chatHistorySource = "consultation";
@@ -172,10 +242,40 @@ export const chatWithAI = onCall(
             const allowAiReadPersonalData = profileData?.allowAiReadPersonalData ?? true;
             const seniorName = profileData?.name || "the senior"; // 获取老人姓名
 
-            // We no longer trust/require client-provided healthData; tools read Firestore server-side.
-            const healthData = allowAiReadPersonalData
-                ? "(Use function tools to fetch personal data as needed.)"
-                : "(Personal data access disabled by user.)";
+            // ⚠️ 对于 Caregiver，使用权限上下文而不是 Senior 的隐私设置
+            let healthContext: string;
+            let enableTools = false;
+            let caregiverPermissions: any = undefined;
+            
+            if (chatHistorySource === "consultation") {
+                // Caregiver 模式：使用细粒度权限
+                const perms = (request as any).caregiverPermissions;
+                const canViewHealthData = perms?.canViewHealthData === true;
+                const canViewReminders = perms?.canViewReminders === true;
+                
+                if (canViewHealthData && canViewReminders) {
+                    healthContext = "(Use function tools to fetch senior's health data, medication records, and reminders as needed.)";
+                    enableTools = true;
+                } else if (canViewHealthData) {
+                    healthContext = "(You can view health data and medication logs. Use tools as needed. You CANNOT access medication reminders - if asked, explain the permission limitation.)";
+                    enableTools = true;
+                } else if (canViewReminders) {
+                    healthContext = "(You can view medication reminders. Use tools as needed. You CANNOT access health records or medication logs - if asked, explain the permission limitation.)";
+                    enableTools = true;
+                } else {
+                    healthContext = "(⚠️ CRITICAL: You have NO permissions to access this senior's personal data. When asked about health records, medication, or reminders, you MUST clearly explain that you don't have permission and suggest the caregiver request access from the senior.)";
+                    enableTools = false;
+                }
+                
+                caregiverPermissions = perms;
+                console.log("[chatWithAI] Caregiver healthContext set", { healthContext: healthContext.substring(0, 50), enableTools });
+            } else {
+                // Senior 模式：使用 allowAiReadPersonalData
+                healthContext = allowAiReadPersonalData
+                    ? "(Use function tools to fetch personal data as needed.)"
+                    : "(Personal data access disabled by user.)";
+                enableTools = allowAiReadPersonalData;
+            }
             
             // 初始化 Gemini 客户端
             const apiKey = googleApiKey.value();
@@ -185,10 +285,51 @@ export const chatWithAI = onCall(
 
             const genAI = new GoogleGenerativeAI(apiKey);
 
+            // 获取对话历史（5 轮对话，10 条消息）
+            let chatHistory: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>;
+            
+            if (chatHistorySource === "consultation" && consultationId) {
+                // 从 consultations 集合获取历史
+                const rawHistory = await getConsultationHistory(consultationId);
+                
+                // 🛡️ 智能过滤：如果是 Caregiver 且权限不足，过滤敏感消息
+                if (caregiverPermissions) {
+                    const perms = caregiverPermissions;
+                    chatHistory = filterSensitiveHistory(
+                        rawHistory, 
+                        perms.canViewHealthData, 
+                        perms.canViewReminders
+                    );
+                    
+                    const filteredCount = rawHistory.length - chatHistory.filter(m => !m.parts[0]?.text.includes("[Previous")).length;
+                    if (filteredCount > 0) {
+                        console.log(`⚠️ Filtered ${filteredCount} sensitive messages from history due to insufficient permissions`);
+                    }
+                } else {
+                    chatHistory = rawHistory;
+                }
+                
+                console.log(`[chatWithAI] Consultation history for ${consultationId}: ${rawHistory.length} messages (${chatHistory.length} after filtering)`);
+            } else {
+                // 从 user 的 chat_history 获取历史
+                chatHistory = await getChatHistory(effectiveUserId);
+                console.log(`[chatWithAI] Chat history for ${effectiveUserId}: ${chatHistory.length} messages`);
+            }
+
+            // 🛡️ 检测权限降级并生成警告
+            let permissionWarning = "";
+            if (chatHistorySource === "consultation" && caregiverPermissions) {
+                const historyCount = chatHistory.length;
+                permissionWarning = detectPermissionDowngrade(
+                    caregiverPermissions,
+                    historyCount
+                );
+            }
+
             // 根据用户类型选择不同的 prompt
             const systemInstruction = chatHistorySource === "consultation"
-                ? CAREGIVER_PROMPT(seniorName, healthData)
-                : SENIOR_PROMPT(healthData);
+                ? CAREGIVER_PROMPT(seniorName, healthContext) + permissionWarning
+                : SENIOR_PROMPT(healthContext);
             
             console.log(`[chatWithAI] Using ${chatHistorySource === "consultation" ? "CAREGIVER" : "SENIOR"} prompt for ${seniorName}`);
 
@@ -198,29 +339,59 @@ export const chatWithAI = onCall(
                 systemInstruction: systemInstruction
             });
 
-            // 获取对话历史（5 轮对话，10 条消息）
-            let chatHistory: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>;
+            // 根据权限决定是否启用工具调用
+            let aiReply: string;
+            let hasPermissionError = false;  // 🆕 标记是否有权限错误
             
-            if (chatHistorySource === "consultation" && consultationId) {
-                // 从 consultations 集合获取历史
-                chatHistory = await getConsultationHistory(consultationId);
-                console.log(`[chatWithAI] Consultation history for ${consultationId}: ${chatHistory.length} messages`);
+            if (enableTools) {
+                console.log("[chatWithAI] Calling AI with tools enabled", { 
+                    chatHistorySource,
+                    caregiverPermissions: caregiverPermissions || "N/A (Senior mode)"
+                });
+                const toolResult = await generateWithPersonalDataTools({
+                    model,
+                    initialUserParts: [{ text: userMessage }],
+                    ctx: { 
+                        db: admin.firestore(), 
+                        seniorProfileId: seniorProfileIdToUse,
+                        caregiverId: chatHistorySource === "consultation" ? request.auth!.uid : undefined,
+                        caregiverPermissions: caregiverPermissions  // 传递权限信息
+                    },
+                    history: chatHistory,
+                });
+                
+                // 🏷️ 检测权限错误标记
+                if (toolResult.startsWith("__PERMISSION_ERROR__")) {
+                    hasPermissionError = true;
+                    aiReply = toolResult.replace("__PERMISSION_ERROR__", "");  // 移除标记
+                } else {
+                    aiReply = toolResult;
+                }
             } else {
-                // 从 user 的 chat_history 获取历史
-                chatHistory = await getChatHistory(effectiveUserId);
-                console.log(`[chatWithAI] Chat history for ${effectiveUserId}: ${chatHistory.length} messages`);
+                console.log("[chatWithAI] Calling AI without tools (no permissions)");
+                aiReply = (await model.startChat({ history: chatHistory }).sendMessage(userMessage)).response.text();
             }
 
-                        // If user disabled access, do not expose tools at all.
-                        const aiReply = allowAiReadPersonalData
-                                ? await generateWithPersonalDataTools({
-                                            model,
-                                            initialUserParts: [{ text: userMessage }],
-                                            ctx: { db: admin.firestore(), seniorProfileId: seniorProfileIdToUse },
-                                            history: chatHistory,
-                                    })
-                                : (await model.startChat({ history: chatHistory }).sendMessage(userMessage)).response.text();
-
+            // 🆕 保存消息到历史时添加元数据
+            if (chatHistorySource === "consultation" && consultationId) {
+                // Caregiver consultation - 保存到 chat_history/caregiver/{consultationId}
+                const consultationRef = admin.firestore()
+                    .collection("chat_history")
+                    .doc("caregiver")
+                    .collection(consultationId);
+                await consultationRef.add({
+                    text: aiReply,
+                    fromAssistant: true,
+                    type: "text",
+                    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+                    permissionError: hasPermissionError  // 🔑 标记权限错误
+                });
+            } else {
+                // ✅ Senior 端：Android 已经保存了 AI 回复（使用 preAllocatedId）
+                // Cloud Function 不需要再保存，避免重复
+                console.log("[chatWithAI] Senior mode - AI reply will be saved by Android client");
+            }
+            
             // 返回给 Android
             return {
                 success: true,
