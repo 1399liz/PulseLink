@@ -119,6 +119,7 @@ export async function getConsultationHistory(
         console.log(`[getConsultationHistory] Fetching history for consultation: ${consultationId}, limit: ${limit}`);
 
         // 获取最近的消息（按 timestamp 降序）
+        // 🔑 使用统一路径：chat_history/caregiver/{consultationId}
         const messagesRef = admin.firestore()
             .collection("chat_history")
             .doc("caregiver")

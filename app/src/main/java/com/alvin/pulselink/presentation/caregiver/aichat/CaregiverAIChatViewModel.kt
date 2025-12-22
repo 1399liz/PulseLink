@@ -490,17 +490,10 @@ class CaregiverAIChatViewModel @Inject constructor(
 
                 if (aiResult.isSuccess) {
                     val reply = aiResult.getOrNull() ?: "Sorry, I couldn't process that."
-                    Log.d(TAG, "AI reply received")
+                    Log.d(TAG, "AI reply received: ${reply.take(50)}...")
 
-                    // 保存 AI 回复到 consultation
-                    val aiReply = ChatMessage(
-                        id = "",
-                        text = reply,
-                        fromAssistant = true,
-                        timestamp = System.currentTimeMillis()
-                    )
-
-                    saveConsultationMessage(consultationId, aiReply)
+                    // ✅ Cloud Function 已经保存了 AI 回复，这里不需要再保存
+                    // Firestore 监听器会自动更新 UI
                     _uiState.update { it.copy(sending = false) }
                 } else {
                     val error = aiResult.exceptionOrNull()

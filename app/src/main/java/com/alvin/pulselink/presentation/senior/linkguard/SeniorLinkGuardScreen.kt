@@ -220,12 +220,6 @@ fun SeniorLinkGuardScreen(
                                     },
                                     onUnlinkCaregiver = { caregiverId ->
                                         viewModel.unlinkCaregiver(caregiverId)
-                                    },
-                                    onDisableAllPermissions = { caregiverId ->
-                                        viewModel.disableAllPermissions(caregiverId)
-                                    },
-                                    onUnlinkCaregiver = { caregiverId ->
-                                        viewModel.unlinkCaregiver(caregiverId)
                                     }
                                 )
                             }

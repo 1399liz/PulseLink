@@ -374,8 +374,11 @@ export const chatWithAI = onCall(
 
             // 🆕 保存消息到历史时添加元数据
             if (chatHistorySource === "consultation" && consultationId) {
-                // Caregiver consultation - 保存到 consultations
-                const consultationRef = admin.firestore().collection("consultations").doc(consultationId).collection("messages");
+                // Caregiver consultation - 保存到 chat_history/caregiver/{consultationId}
+                const consultationRef = admin.firestore()
+                    .collection("chat_history")
+                    .doc("caregiver")
+                    .collection(consultationId);
                 await consultationRef.add({
                     text: aiReply,
                     fromAssistant: true,
@@ -384,15 +387,9 @@ export const chatWithAI = onCall(
                     permissionError: hasPermissionError  // 🔑 标记权限错误
                 });
             } else {
-                // Senior - 保存到 chat_history
-                const chatRef = admin.firestore().collection("chat_history").doc(effectiveUserId).collection("messages");
-                await chatRef.add({
-                    text: aiReply,
-                    fromAssistant: true,
-                    type: "text",
-                    timestamp: admin.firestore.FieldValue.serverTimestamp()
-                    // Senior 端不需要 permissionError 标记
-                });
+                // ✅ Senior 端：Android 已经保存了 AI 回复（使用 preAllocatedId）
+                // Cloud Function 不需要再保存，避免重复
+                console.log("[chatWithAI] Senior mode - AI reply will be saved by Android client");
             }
             
             // 返回给 Android
