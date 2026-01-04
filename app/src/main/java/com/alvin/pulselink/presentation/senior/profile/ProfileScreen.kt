@@ -1,6 +1,8 @@
 package com.alvin.pulselink.presentation.senior.profile
 
+import android.app.Activity
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,7 +50,13 @@ fun ProfileScreen(
     onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(2) } // Profile tab selected
+    
+    // 在一级页面时，返回手势退出应用
+    BackHandler {
+        (context as? Activity)?.finish()
+    }
     
     Scaffold(
         containerColor = Color(0xFFE8EDF2),

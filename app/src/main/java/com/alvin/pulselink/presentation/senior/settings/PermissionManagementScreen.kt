@@ -5,7 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -369,20 +371,28 @@ private fun EditPermissionsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                "编辑权限",
-                fontSize = 20.scaledSp(),
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column {
+                Text(
+                    "编辑权限",
+                    fontSize = 20.scaledSp(),
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "${caregiver.nickname.ifBlank { "护理者" }} (${caregiver.relationship})",
                     fontSize = 14.scaledSp(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 HorizontalDivider()
                 
                 // 权限开关列�?
@@ -437,7 +447,8 @@ private fun EditPermissionsDialog(
             Button(
                 onClick = {
                     onSave(canViewHealthData, canEditHealthData, canViewReminders, canEditReminders, canApprove)
-                }
+                },
+                shape = RoundedCornerShape(8.dp)
             ) {
                 Text("保存")
             }
@@ -446,7 +457,8 @@ private fun EditPermissionsDialog(
             TextButton(onClick = onDismiss) {
                 Text("取消")
             }
-        }
+        },
+        shape = RoundedCornerShape(16.dp)
     )
 }
 

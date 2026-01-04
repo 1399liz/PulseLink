@@ -123,9 +123,7 @@ fun AppNavigation(
                     }
                 },
                 onNavigateBack = {
-                    navController.navigate(Screen.Welcome.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
+                    navController.popBackStack()
                 },
                 onNavigateToRegister = {
                     navController.navigate(Screen.Register.createRoute(role))
