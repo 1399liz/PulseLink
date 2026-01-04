@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -15,10 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import kotlin.math.min
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import java.time.format.DateTimeFormatter
@@ -33,9 +39,24 @@ fun ReminderListScreen(
     viewModel: ReminderListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var selectedItem by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
     
     Scaffold(
-        containerColor = Color(0xFFF5F5F5)
+        containerColor = Color(0xFFF5F5F5),
+        bottomBar = {
+            SeniorBottomNavigationBar(
+                selectedItem = selectedItem,
+                onItemSelected = {
+                    selectedItem = it
+                    when (it) {
+                        0 -> onNavigateToHome()
+                        2 -> onNavigateToProfile()
+                    }
+                }
+            )
+        }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -50,7 +71,18 @@ fun ReminderListScreen(
                 shadowElevation = 2.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp)
+                    modifier = Modifier.padding(
+                        horizontal = when {
+                            fontScale > 1.5f -> 12.dp
+                            fontScale > 1.3f -> 16.dp
+                            else -> 24.dp
+                        },
+                        vertical = when {
+                            fontScale > 1.5f -> 12.dp
+                            fontScale > 1.3f -> 16.dp
+                            else -> 24.dp
+                        }
+                    )
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically
@@ -58,40 +90,68 @@ fun ReminderListScreen(
                         IconButton(
                             onClick = onNavigateBack,
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(when {
+                                    fontScale > 1.5f -> 40.dp
+                                    fontScale > 1.3f -> 44.dp
+                                    else -> 48.dp
+                                })
                                 .clip(CircleShape)
                                 .background(Color(0xFF4A90E2))
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White
+                                tint = Color.White,
+                                modifier = Modifier.size(when {
+                                    fontScale > 1.5f -> 20.dp
+                                    else -> 24.dp
+                                })
                             )
                         }
                         
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(when {
+                            fontScale > 1.5f -> 10.dp
+                            fontScale > 1.3f -> 12.dp
+                            else -> 16.dp
+                        }))
                         
                         Column {
                             Text(
                                 text = "Today's",
-                                fontSize = 24.scaledSp(),
+                                fontSize = when {
+                                    fontScale > 1.5f -> 14.sp
+                                    fontScale > 1.3f -> 18.sp
+                                    else -> 24.sp
+                                },
                                 color = Color(0xFF2C3E50)
                             )
                             Text(
                                 text = "Reminders",
-                                fontSize = 32.scaledSp(),
+                                fontSize = when {
+                                    fontScale > 1.5f -> 18.sp
+                                    fontScale > 1.3f -> 24.sp
+                                    else -> 32.sp
+                                },
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF2C3E50)
                             )
                             Text(
                                 text = formatDate(uiState.date),
-                                fontSize = 16.scaledSp(),
+                                fontSize = when {
+                                    fontScale > 1.5f -> 12.sp
+                                    fontScale > 1.3f -> 14.sp
+                                    else -> 16.sp
+                                },
                                 color = Color.Gray
                             )
                         }
                     }
                     
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(when {
+                        fontScale > 1.5f -> 12.dp
+                        fontScale > 1.3f -> 16.dp
+                        else -> 24.dp
+                    }))
                     
                     // Status Summary Cards
                     Row(
@@ -152,107 +212,221 @@ fun ReminderListScreen(
 
 @Composable
 private fun EmptyRemindersState() {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val screenHeight = configuration.screenHeightDp
+    
+    // 动态调整尺寸
+    val outerCircleSize = when {
+        fontScale > 1.5f -> 70.dp
+        screenHeight < 700 || fontScale > 1.3f -> 85.dp
+        else -> 140.dp
+    }
+    
+    val innerCircleSize = when {
+        fontScale > 1.5f -> 50.dp
+        screenHeight < 700 || fontScale > 1.3f -> 60.dp
+        else -> 100.dp
+    }
+    
+    val iconSize = when {
+        fontScale > 1.5f -> 26.dp
+        screenHeight < 700 || fontScale > 1.3f -> 32.dp
+        else -> 56.dp
+    }
+    
+    val verticalSpacing = when {
+        fontScale > 1.5f -> 6.dp
+        screenHeight < 700 || fontScale > 1.5f -> 10.dp
+        fontScale > 1.3f -> 12.dp
+        else -> 36.dp
+    }
+    
+    val sidePadding = when {
+        fontScale > 1.5f -> 10.dp
+        fontScale > 1.3f -> 12.dp
+        else -> 32.dp
+    }
+    
+    val topSpacing = when {
+        fontScale > 1.5f -> 8.dp
+        screenHeight < 700 || fontScale > 1.5f -> 12.dp
+        fontScale > 1.3f -> 20.dp
+        else -> 60.dp
+    }
+    
+    val cardSpacing = when {
+        fontScale > 1.5f -> 10.dp
+        fontScale > 1.3f -> 14.dp
+        else -> 48.dp
+    }
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = sidePadding)
+            .padding(top = 6.dp, bottom = when {
+                fontScale > 1.5f -> 100.dp
+                fontScale > 1.3f -> 70.dp
+                else -> 12.dp
+            }),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Top
     ) {
+        Spacer(modifier = Modifier.height(topSpacing))
+        
         // Animated icon background
         Box(
             modifier = Modifier
-                .size(140.dp)
+                .size(outerCircleSize)
                 .background(
-                    color = Color(0xFFFFF3E0),
+                    color = Color(0xFFE8F5E9),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(100.dp)
+                    .size(innerCircleSize)
                     .background(
-                        color = Color(0xFFFFE0B2),
+                        color = Color(0xFFC8E6C9),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.MedicalServices,
+                    imageVector = Icons.Default.Check,
                     contentDescription = "No reminders",
-                    tint = Color(0xFFFF9800),
-                    modifier = Modifier.size(56.dp)
+                    tint = Color(0xFF4CAF50),
+                    modifier = Modifier.size(iconSize)
                 )
             }
         }
         
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(verticalSpacing))
         
         Text(
-            text = "All Clear!",
-            fontSize = 32.scaledSp(),
+            text = "All Done!",
+            fontSize = when {
+                fontScale > 1.5f -> 16.sp
+                fontScale > 1.3f -> 20.sp
+                else -> 32.sp
+            },
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF2C3E50)
+            color = Color(0xFF2C3E50),
+            lineHeight = when {
+                fontScale > 1.5f -> 20.sp
+                fontScale > 1.3f -> 24.sp
+                else -> 38.sp
+            }
         )
         
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(when {
+            fontScale > 1.5f -> 4.dp
+            fontScale > 1.3f -> 6.dp
+            else -> 10.dp
+        }))
         
         Text(
-            text = "No medication reminders for today",
-            fontSize = 18.scaledSp(),
+            text = "No medications to take right now",
+            fontSize = when {
+                fontScale > 1.5f -> 12.sp
+                fontScale > 1.3f -> 14.sp
+                else -> 18.sp
+            },
             color = Color(0xFF6B7280),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = when {
+                fontScale > 1.5f -> 16.sp
+                fontScale > 1.3f -> 18.sp
+                else -> 24.sp
+            }
         )
         
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(when {
+            fontScale > 1.5f -> 4.dp
+            fontScale > 1.3f -> 6.dp
+            else -> 8.dp
+        }))
         
         Text(
-            text = "Enjoy your day and stay healthy! 😊",
-            fontSize = 16.scaledSp(),
+            text = "Keep up the healthy lifestyle!",
+            fontSize = when {
+                fontScale > 1.5f -> 10.sp
+                fontScale > 1.3f -> 12.sp
+                else -> 16.sp
+            },
             color = Color(0xFF9CA3AF),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = when {
+                fontScale > 1.5f -> 16.sp
+                fontScale > 1.3f -> 18.sp
+                else -> 20.sp
+            }
         )
         
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(cardSpacing))
         
         // Decorative card with tips
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFE8F5E9),
+            color = Color(0xFFFFF3E0),
             shadowElevation = 2.dp
         ) {
             Row(
-                modifier = Modifier.padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.padding(
+                    horizontal = if (fontScale > 1.3f) 12.dp else 16.dp,
+                    vertical = if (fontScale > 1.3f) 12.dp else 16.dp
+                ),
+                verticalAlignment = Alignment.Top
             ) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = Icons.Default.Info,
                     contentDescription = null,
-                    tint = Color(0xFF4CAF50),
-                    modifier = Modifier.size(32.dp)
+                    tint = Color(0xFFFF9800),
+                    modifier = Modifier.size(if (fontScale > 1.3f) 24.dp else 28.dp)
                 )
                 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Health Tip",
-                        fontSize = 16.scaledSp(),
+                        text = "Reminders",
+                        fontSize = when {
+                            fontScale > 1.5f -> 12.sp
+                            fontScale > 1.3f -> 14.sp
+                            else -> 16.sp
+                        },
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2C3E50)
+                        color = Color(0xFF2C3E50),
+                        lineHeight = when {
+                            fontScale > 1.5f -> 16.sp
+                            fontScale > 1.3f -> 18.sp
+                            else -> 20.sp
+                        }
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Drink plenty of water and take regular walks",
-                        fontSize = 14.scaledSp(),
+                        text = "We'll notify you when there's a new medication reminder",
+                        fontSize = when {
+                            fontScale > 1.5f -> 11.sp
+                            fontScale > 1.3f -> 12.sp
+                            else -> 14.sp
+                        },
                         color = Color(0xFF6B7280),
-                        lineHeight = 20.sp
+                        lineHeight = when {
+                            fontScale > 1.5f -> 15.sp
+                            fontScale > 1.3f -> 17.sp
+                            else -> 19.sp
+                        }
                     )
                 }
             }
         }
+
     }
 }
 
@@ -266,15 +440,24 @@ fun StatusCard(
     textColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    
+    val cardHeight = when {
+        fontScale > 1.5f -> 90.dp
+        fontScale > 1.3f -> 100.dp
+        else -> 110.dp
+    }
+    
     Surface(
-        modifier = modifier.height(110.dp),
+        modifier = modifier.height(cardHeight),
         shape = RoundedCornerShape(16.dp),
         color = backgroundColor
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
+                .padding(vertical = 8.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -282,19 +465,27 @@ fun StatusCard(
                 imageVector = icon,
                 contentDescription = label,
                 tint = iconColor,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(if (fontScale > 1.3f) 20.dp else 24.dp)
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = count.toString(),
-                fontSize = 32.scaledSp(),
+                fontSize = when {
+                    fontScale > 1.5f -> 24.sp
+                    fontScale > 1.3f -> 28.sp
+                    else -> 32.sp
+                },
                 fontWeight = FontWeight.Bold,
                 color = textColor
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                fontSize = 15.scaledSp(),
+                fontSize = when {
+                    fontScale > 1.5f -> 11.sp
+                    fontScale > 1.3f -> 13.sp
+                    else -> 15.sp
+                },
                 fontWeight = FontWeight.Medium,
                 color = textColor
             )
@@ -304,6 +495,9 @@ fun StatusCard(
 
 @Composable
 fun ReminderItemCard(reminder: ReminderItem) {
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    
     val (backgroundColor, borderColor, statusColor, statusText, statusIcon) = when (reminder.status) {
         ReminderStatus.TAKEN -> ReminderCardColors(
             background = Color(0xFFE8F5E9),
@@ -341,67 +535,102 @@ fun ReminderItemCard(reminder: ReminderItem) {
         color = backgroundColor,
         border = androidx.compose.foundation.BorderStroke(2.dp, borderColor)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Icon(
-                    imageVector = statusIcon,
-                    contentDescription = null,
-                    tint = statusColor,
-                    modifier = Modifier.size(32.dp)
-                )
-                
-                Spacer(modifier = Modifier.width(16.dp))
-                
-                Column {
-                    Text(
-                        text = reminder.time,
-                        fontSize = 24.scaledSp(),
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2C3E50)
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = statusIcon,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(if (fontScale > 1.3f) 28.dp else 32.dp)
                     )
                     
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MedicalServices,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = reminder.medicationName,
-                            fontSize = 16.scaledSp(),
-                            fontWeight = FontWeight.Medium,
+                            text = reminder.time,
+                            fontSize = when {
+                                fontScale > 1.5f -> 18.sp
+                                fontScale > 1.3f -> 20.sp
+                                else -> 24.sp
+                            },
+                            fontWeight = FontWeight.Bold,
                             color = Color(0xFF2C3E50)
                         )
+                        
+                        Spacer(modifier = Modifier.height(6.dp))
+                        
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MedicalServices,
+                                contentDescription = null,
+                                modifier = Modifier.size(if (fontScale > 1.3f) 14.dp else 16.dp),
+                                tint = Color.Gray
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = reminder.medicationName,
+                                fontSize = when {
+                                    fontScale > 1.5f -> 13.sp
+                                    fontScale > 1.3f -> 14.sp
+                                    else -> 16.sp
+                                },
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF2C3E50),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(4.dp))
+                        
+                        Text(
+                            text = reminder.dosage,
+                            fontSize = when {
+                                fontScale > 1.5f -> 12.sp
+                                fontScale > 1.3f -> 13.sp
+                                else -> 14.sp
+                            },
+                            color = Color.Gray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    
+                }
+                
+                Spacer(modifier = Modifier.width(8.dp))
+                
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = statusColor.copy(alpha = 0.1f)
+                ) {
                     Text(
-                        text = reminder.dosage,
-                        fontSize = 14.scaledSp(),
-                        color = Color.Gray
+                        text = statusText,
+                        fontSize = when {
+                            fontScale > 1.5f -> 12.sp
+                            fontScale > 1.3f -> 13.sp
+                            else -> 14.sp
+                        },
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }
-            
-            Text(
-                text = statusText,
-                fontSize = 16.scaledSp(),
-                fontWeight = FontWeight.SemiBold,
-                color = statusColor
-            )
         }
     }
 }

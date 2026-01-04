@@ -18,10 +18,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import kotlin.math.min
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -104,17 +107,43 @@ fun HealthHistoryScreen(
 private fun EmptyHealthHistoryState(
     onNavigateToHealthReport: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val screenHeight = configuration.screenHeightDp
+    
+    // 动态调整间距和尺寸
+    val iconSize = when {
+        screenHeight < 700 || fontScale > 1.3f -> 80.dp
+        else -> 120.dp
+    }
+    
+    val iconInnerSize = when {
+        screenHeight < 700 || fontScale > 1.3f -> 40.dp
+        else -> 60.dp
+    }
+    
+    val verticalSpacing = when {
+        screenHeight < 700 || fontScale > 1.3f -> 16.dp
+        else -> 32.dp
+    }
+    
+    val sidePadding = when {
+        fontScale > 1.3f -> 16.dp
+        else -> 32.dp
+    }
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(horizontal = sidePadding, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         // Icon background
         Box(
             modifier = Modifier
-                .size(120.dp)
+                .size(iconSize)
                 .background(
                     color = Color(0xFFE3F2FD),
                     shape = CircleShape
@@ -125,30 +154,48 @@ private fun EmptyHealthHistoryState(
                 imageVector = Icons.Default.Favorite,
                 contentDescription = "No health data",
                 tint = Color(0xFF448AFF),
-                modifier = Modifier.size(60.dp)
+                modifier = Modifier.size(iconInnerSize)
             )
         }
         
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(verticalSpacing))
         
         Text(
             text = "No Health Records Yet",
-            fontSize = 28.scaledSp(),
+            fontSize = when {
+                fontScale > 1.5f -> 18.sp
+                fontScale > 1.3f -> 22.sp
+                else -> 28.sp
+            },
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF2C3E50)
+            color = Color(0xFF2C3E50),
+            lineHeight = when {
+                fontScale > 1.5f -> 22.sp
+                fontScale > 1.3f -> 26.sp
+                else -> 34.sp
+            },
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         
         Spacer(modifier = Modifier.height(12.dp))
         
         Text(
             text = "Start recording your blood pressure and heart rate to track your health journey",
-            fontSize = 16.scaledSp(),
+            fontSize = when {
+                fontScale > 1.5f -> 12.sp
+                fontScale > 1.3f -> 14.sp
+                else -> 16.sp
+            },
             color = Color(0xFF6B7280),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            lineHeight = 24.sp
+            lineHeight = when {
+                fontScale > 1.5f -> 16.sp
+                fontScale > 1.3f -> 18.sp
+                else -> 22.sp
+            }
         )
         
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(verticalSpacing))
         
         Button(
             onClick = onNavigateToHealthReport,
@@ -157,18 +204,22 @@ private fun EmptyHealthHistoryState(
             ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
-                .fillMaxWidth(0.7f)
-                .height(56.dp)
+                .fillMaxWidth(if (fontScale > 1.3f) 0.85f else 0.7f)
+                .height(if (fontScale > 1.3f) 64.dp else 56.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Favorite,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(if (fontScale > 1.3f) 20.dp else 24.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Record Health Data",
-                fontSize = 18.scaledSp(),
+                fontSize = when {
+                    fontScale > 1.5f -> 14.sp
+                    fontScale > 1.3f -> 16.sp
+                    else -> 18.sp
+                },
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -177,6 +228,22 @@ private fun EmptyHealthHistoryState(
 
 @Composable
 private fun HealthRecordCard(record: HealthRecord) {
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    
+    // 动态调整数字大小以防止重叠
+    val numberFontSize = when {
+        fontScale > 1.5f -> min(32f, 48f / fontScale)
+        fontScale > 1.3f -> min(38f, 48f / fontScale)
+        else -> 48f
+    }.scaledSp()
+    
+    val heartRateFontSize = when {
+        fontScale > 1.5f -> min(20f, 28f / fontScale)
+        fontScale > 1.3f -> min(24f, 28f / fontScale)
+        else -> 28f
+    }.scaledSp()
+    
     val statusColor = when (record.status) {
         HealthStatus.HIGH -> Color(0xFFFFE4E1)
         HealthStatus.NORMAL -> Color(0xFFE8F5E9)
@@ -255,15 +322,16 @@ private fun HealthRecordCard(record: HealthRecord) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "High",
                         fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${record.systolic}",
-                        fontSize = 48.scaledSp(),
+                        fontSize = numberFontSize,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -271,21 +339,22 @@ private fun HealthRecordCard(record: HealthRecord) {
                 
                 Text(
                     text = "/",
-                    fontSize = 40.scaledSp(),
+                    fontSize = (numberFontSize.value * 0.83f).sp,
                     fontWeight = FontWeight.Light,
                     color = Color(0xFF9CA3AF),
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                 )
                 
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Low",
                         fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "${record.diastolic}",
-                        fontSize = 48.scaledSp(),
+                        fontSize = numberFontSize,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
@@ -304,7 +373,8 @@ private fun HealthRecordCard(record: HealthRecord) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f, fill = false)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
@@ -320,23 +390,27 @@ private fun HealthRecordCard(record: HealthRecord) {
                     )
                 }
                 
+                Spacer(modifier = Modifier.width(8.dp))
+                
                 Row(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
                         text = "${record.heartRate}",
-                        fontSize = 28.scaledSp(),
+                        fontSize = heartRateFontSize,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF2C3E50)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "bpm",
-                        fontSize = 16.scaledSp(),
+                        fontSize = 14.scaledSp(),
                         color = Color(0xFF6B7280),
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
                 }
+                
+                Spacer(modifier = Modifier.width(8.dp))
                 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -344,10 +418,10 @@ private fun HealthRecordCard(record: HealthRecord) {
                 ) {
                     Text(
                         text = "Normal",
-                        fontSize = 14.scaledSp(),
+                        fontSize = 12.scaledSp(),
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF4CAF50),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }

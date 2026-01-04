@@ -282,15 +282,15 @@ fun FeatureCard(
     
     // 动态计算字体大小（更激进的缩放控制）
     val titleFontSize = when {
-        fontScale > 1.5f -> min(11f, 14f / fontScale)  // 超大字体
-        fontScale > 1.3f -> min(12f, 15f / fontScale)  // 特大字体
+        fontScale > 1.5f -> min(10f, 14f / fontScale)  // 超大字体进一步减小
+        fontScale > 1.3f -> min(11f, 15f / fontScale)  // 特大字体
         screenWidth < 360 -> min(17f, 20f / fontScale)
         else -> min(19f, 22f / fontScale)
     }
     
     val subtitleFontSize = when {
-        fontScale > 1.5f -> min(10f, 12f / fontScale)  // 超大字体
-        fontScale > 1.3f -> min(10.5f, 12.5f / fontScale)  // 特大字体
+        fontScale > 1.5f -> min(9f, 12f / fontScale)  // 超大字体进一步减小
+        fontScale > 1.3f -> min(10f, 12.5f / fontScale)  // 特大字体
         screenWidth < 360 -> min(13f, 15f / fontScale)
         else -> min(14f, 16f / fontScale)
     }
@@ -385,15 +385,14 @@ fun FeatureCard(
                     fontSize = titleFontSize.scaledSp(),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    lineHeight = (titleFontSize * if (fontScale > 1.3f) 1.1f else 1.15f).sp,
-                    maxLines = if (fontScale > 1.5f) 3 else if (fontScale > 1.3f) 2 else 2,
+                    lineHeight = (titleFontSize * if (fontScale > 1.5f) 1.05f else if (fontScale > 1.3f) 1.1f else 1.15f).sp,
+                    maxLines = if (fontScale > 1.5f) 2 else if (fontScale > 1.3f) 2 else 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(
-                    if (fontScale > 1.5f) 0.dp 
-                    else if (fontScale > 1.3f) 1.dp 
-                    else if (fontScale > 1.3f) 2.dp 
+                    if (fontScale > 1.5f) 2.dp 
+                    else if (fontScale > 1.3f) 3.dp 
                     else 4.dp
                 ))
                 

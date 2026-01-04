@@ -2,9 +2,11 @@ package com.alvin.pulselink.presentation.senior.health
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -88,6 +92,29 @@ fun HealthReportScreen(
             )
         }
     ) { paddingValues ->
+        // 获取屏幕配置和字体缩放
+        val configuration = LocalConfiguration.current
+        val density = LocalDensity.current
+        val fontScale = density.fontScale
+        val screenHeight = configuration.screenHeightDp
+        
+        // 动态计算间距，适配小屏和大字体
+        val verticalSpacing = when {
+            screenHeight < 700 || fontScale > 1.3f -> 12.dp
+            screenHeight < 800 -> 16.dp
+            else -> 24.dp
+        }
+        
+        val topSpacing = when {
+            screenHeight < 700 || fontScale > 1.3f -> 8.dp
+            else -> 16.dp
+        }
+        
+        val contentPadding = when {
+            screenHeight < 700 -> 16.dp
+            else -> 24.dp
+        }
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,10 +127,11 @@ fun HealthReportScreen(
                     )
                 )
                 .padding(paddingValues)
-                .padding(24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = contentPadding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(topSpacing))
             
             // Instruction Text
             Text(
@@ -114,7 +142,7 @@ fun HealthReportScreen(
                 textAlign = TextAlign.Center
             )
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(verticalSpacing * 1.5f))
             
             // High Pressure (Systolic)
             HealthReportInputField(
@@ -124,7 +152,7 @@ fun HealthReportScreen(
                 placeholder = "---"
             )
             
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(verticalSpacing))
             
             // Low Pressure (Diastolic)
             HealthReportInputField(
@@ -134,7 +162,7 @@ fun HealthReportScreen(
                 placeholder = "--"
             )
             
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(verticalSpacing))
             
             // Heart Rate
             HealthReportInputField(
@@ -144,7 +172,7 @@ fun HealthReportScreen(
                 placeholder = "--"
             )
             
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(verticalSpacing * 2f))
             
             // Save Button
             val hasInput = uiState.systolicPressure.isNotEmpty() && 
@@ -182,6 +210,9 @@ fun HealthReportScreen(
                     )
                 }
             }
+            
+            // 底部额外空间，确保按钮上方有足够空间
+            Spacer(modifier = Modifier.height(verticalSpacing))
         }
     }
 }
@@ -193,6 +224,17 @@ private fun HealthReportInputField(
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val screenHeight = configuration.screenHeightDp
+    
+    // 动态计算输入框高度
+    val fieldHeight = when {
+        screenHeight < 700 || fontScale > 1.3f -> 80.dp
+        else -> 100.dp
+    }
+    
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -220,7 +262,7 @@ private fun HealthReportInputField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp),
+                .height(fieldHeight),
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = Color.White,
