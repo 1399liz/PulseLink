@@ -570,6 +570,8 @@ class CaregiverAIChatViewModel @Inject constructor(
                 
                 if (_uiState.value.playingMessageId != null) {
                     audioPlayer.stop()
+                    _uiState.update { it.copy(playingMessageId = null) }
+                    delay(50) // 等待 observeAudioPlayback 处理完毕
                 }
                 
                 _uiState.update { it.copy(playingMessageId = messageId) }

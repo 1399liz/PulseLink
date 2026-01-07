@@ -11,6 +11,9 @@
     <!-- Audio recording permission for voice input -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     
+    <!-- Audio settings permission for playback -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    
     <!-- Storage permissions for saving QR codes -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />

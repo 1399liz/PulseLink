@@ -46,6 +46,7 @@ class AssistantViewModel @Inject constructor(
     private val voiceToTextUseCase: VoiceToTextUseCase,
     private val seniorProfileRepository: SeniorProfileRepository,
     private val firebaseAuth: com.google.firebase.auth.FirebaseAuth,
+    private val localDataSource: LocalDataSource,
     @ApplicationContext private val context: Context
 ): ViewModel() {
 
@@ -54,10 +55,14 @@ class AssistantViewModel @Inject constructor(
     
     private val audioRecorder = com.alvin.pulselink.data.speech.AudioRecorder(context)
     private val audioPlayer = com.alvin.pulselink.data.speech.AudioPlayer(context)
+    private val ttsManager = com.alvin.pulselink.data.speech.TextToSpeechManager(context)
     private var amplitudeJob: kotlinx.coroutines.Job? = null
     private var aiResponseJob: Job? = null // 用于取消 AI 回复任务
     private var pendingAiMessageId: String? = null // 预分配的 AI 消息 ID，用于阻断时写入
     private var pendingUserMessageId: String? = null // 用户消息 ID，用于标记停止请求
+    
+    // Track last processed AI message ID to avoid duplicate TTS
+    private var lastProcessedAiMessageId: String? = null
 
     // Tracks AI message IDs that the user explicitly interrupted.
     // Used to prevent voice uploads finishing later from re-enabling thinking / AI writes.
@@ -108,6 +113,7 @@ class AssistantViewModel @Inject constructor(
         observeRecordingState()
         loadUserAvatar()
         observeAudioPlayback()
+        loadTTSPreference()
     }
     
     private fun observeRecordingState() {
@@ -134,6 +140,40 @@ class AssistantViewModel @Inject constructor(
                 if (!isPlaying) {
                     _uiState.update { it.copy(playingMessageId = null) }
                 }
+            }
+        }
+    }
+    
+    private fun loadTTSPreference() {
+        viewModelScope.launch {
+            try {
+                val ttsEnabled = localDataSource.getTTSEnabled()
+                _uiState.update { it.copy(ttsEnabled = ttsEnabled) }
+                Log.d(TAG, "TTS preference loaded: $ttsEnabled")
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load TTS preference", e)
+                _uiState.update { it.copy(ttsEnabled = false) }
+            }
+        }
+    }
+    
+    /**
+     * Toggle TTS on/off
+     */
+    fun toggleTTS() {
+        viewModelScope.launch {
+            val newValue = !_uiState.value.ttsEnabled
+            try {
+                localDataSource.setTTSEnabled(newValue)
+                _uiState.update { it.copy(ttsEnabled = newValue) }
+                Log.d(TAG, "TTS toggled: $newValue")
+                
+                // Stop current TTS if disabling
+                if (!newValue) {
+                    ttsManager.stop()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to toggle TTS", e)
             }
         }
     }
@@ -185,12 +225,34 @@ class AssistantViewModel @Inject constructor(
                         Log.d(TAG, "✅ Expected AI reply received (ID: ${newAiMessage?.id}), clearing pending IDs")
                         pendingAiMessageId = null
                         pendingUserMessageId = null
+                        
+                        // Trigger TTS if enabled and this is a new AI message
+                        if (_uiState.value.ttsEnabled && newAiMessage != null && 
+                            newAiMessage.id != lastProcessedAiMessageId) {
+                            lastProcessedAiMessageId = newAiMessage.id
+                            if (newAiMessage.type == com.alvin.pulselink.domain.model.MessageType.TEXT) {
+                                // Only speak text messages (not audio messages)
+                                Log.d(TAG, "🔊 Triggering TTS for AI reply: ${newAiMessage.text.take(50)}...")
+                                ttsManager.speak(newAiMessage.text)
+                            }
+                        }
+                        
                         true
                     } else if (newAiMessage?.fromAssistant == true && _uiState.value.sending) {
                         // 兼容：如果收到任何AI回复且当前在sending状态，也关闭sending
                         Log.d(TAG, "⚠️ Unexpected AI reply (ID: ${newAiMessage.id}), but clearing sending state")
                         pendingAiMessageId = null
                         pendingUserMessageId = null
+                        
+                        // Also trigger TTS for unexpected AI replies if enabled
+                        if (_uiState.value.ttsEnabled && newAiMessage.id != lastProcessedAiMessageId) {
+                            lastProcessedAiMessageId = newAiMessage.id
+                            if (newAiMessage.type == com.alvin.pulselink.domain.model.MessageType.TEXT) {
+                                Log.d(TAG, "🔊 Triggering TTS for unexpected AI reply: ${newAiMessage.text.take(50)}...")
+                                ttsManager.speak(newAiMessage.text)
+                            }
+                        }
+                        
                         true
                     } else {
                         false
@@ -930,10 +992,12 @@ class AssistantViewModel @Inject constructor(
                     return@launch
                 }
                 
-                // 停止之前的播放
+                // 停止之前的播放，并立即清除状态避免竞态条件
                 if (_uiState.value.playingMessageId != null) {
                     Log.d(TAG, "Stopping previous playback")
                     audioPlayer.stop()
+                    _uiState.update { it.copy(playingMessageId = null) }
+                    delay(50) // 等待 observeAudioPlayback 处理完毕
                 }
                 
                 _uiState.update { it.copy(playingMessageId = messageId) }
@@ -966,5 +1030,6 @@ class AssistantViewModel @Inject constructor(
         audioRecorderManager.destroy()
         audioRecorder.destroy()
         audioPlayer.destroy()
+        ttsManager.shutdown()
     }
 }

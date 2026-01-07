@@ -18,5 +18,7 @@ data class AssistantUiState(
     val recordingAmplitude: Float = 0f, // 归一化音量 (0.0 - 1.0)
     val recordedAudioFile: File? = null,
     // 音频播放相关
-    val playingMessageId: String? = null // 当前正在播放的消息ID
+    val playingMessageId: String? = null, // 当前正在播放的消息ID
+    // TTS 语音播报相关
+    val ttsEnabled: Boolean = false // AI回复是否朗读
 )
