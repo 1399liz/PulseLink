@@ -10,9 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,13 +60,6 @@ fun HealthHistoryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color(0xFF448AFF)
                 )
-            )
-        },
-        bottomBar = {
-            BottomNavigationBar(
-                onHomeClick = onNavigateHome,
-                onProfileClick = onNavigateProfile,
-                onMicClick = onNavigateAssistant
             )
         }
     ) { paddingValues ->
@@ -426,76 +416,5 @@ private fun HealthRecordCard(record: HealthRecord) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BottomNavigationBar(
-    onHomeClick: () -> Unit,
-    onProfileClick: () -> Unit,
-    onMicClick: () -> Unit
-) {
-    NavigationBar(
-        containerColor = Color.White,
-        tonalElevation = 8.dp
-    ) {
-        NavigationBarItem(
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Home,
-                    contentDescription = "Home"
-                )
-            },
-            label = { Text("Home") },
-            selected = false,
-            onClick = onHomeClick,
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color(0xFF448AFF),
-                selectedTextColor = Color(0xFF448AFF),
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray,
-                indicatorColor = Color(0xFFE3F2FD)
-            )
-        )
-        
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .offset(y = (-16).dp),
-            contentAlignment = Alignment.Center
-        ) {
-            FloatingActionButton(
-                onClick = onMicClick,
-                containerColor = Color(0xFF448AFF),
-                contentColor = Color.White,
-                shape = CircleShape,
-                modifier = Modifier.size(64.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Mic,
-                    contentDescription = "Voice Assistant",
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-        
-        NavigationBarItem(
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profile"
-                )
-            },
-            label = { Text("Profile") },
-            selected = false,
-            onClick = onProfileClick,
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color(0xFF448AFF),
-                selectedTextColor = Color(0xFF448AFF),
-                unselectedIconColor = Color.Gray,
-                unselectedTextColor = Color.Gray,
-                indicatorColor = Color(0xFFE3F2FD)
-            )
-        )
     }
 }

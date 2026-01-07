@@ -11,9 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.components.PulseLinkScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,7 +39,6 @@ fun HealthReportScreen(
     onNavigateToAssistant: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedItem by remember { mutableStateOf(0) }
     
     // Reset saved state after showing Hero overlay
     LaunchedEffect(uiState.isSaved) {
@@ -76,19 +71,6 @@ fun HealthReportScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color(0xFF00E676)
                 )
-            )
-        },
-        bottomBar = {
-            SeniorBottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = {
-                    selectedItem = it
-                    when (it) {
-                        0 -> onNavigateToHome()
-                        1 -> onNavigateToAssistant()
-                        2 -> onNavigateToProfile()
-                    }
-                }
             )
         }
     ) { paddingValues ->

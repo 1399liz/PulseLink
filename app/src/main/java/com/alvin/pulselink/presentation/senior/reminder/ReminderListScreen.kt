@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import kotlin.math.min
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -39,24 +38,11 @@ fun ReminderListScreen(
     viewModel: ReminderListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var selectedItem by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val fontScale = density.fontScale
     
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
-        bottomBar = {
-            SeniorBottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = {
-                    selectedItem = it
-                    when (it) {
-                        0 -> onNavigateToHome()
-                        2 -> onNavigateToProfile()
-                    }
-                }
-            )
-        }
+        containerColor = Color(0xFFF5F5F5)
     ) { paddingValues ->
         Column(
             modifier = Modifier
