@@ -718,6 +718,190 @@ export const deleteSeniorAccount = onCall(
 );
 
 /**
+ * 老人端自主注销账号的 Cloud Function
+ * 
+ * 调用参数: 无需参数，直接使用 context.auth.uid
+ * 
+ * 返回:
+ * - success: boolean
+ * - message: 删除结果消息
+ * - deletedProfile: boolean
+ * - deletedRelations: number
+ * - deletedUser: boolean
+ * - deletedAuth: boolean
+ */
+export const deleteSeniorAccountSelf = onCall(
+    {
+        timeoutSeconds: 60,
+        memory: "512MiB",
+        invoker: "public"
+    },
+    async (request) => {
+        // --- 调试：打印完整的 request 对象 ---
+        console.log("=== deleteSeniorAccountSelf DEBUG ===");
+        console.log("request.auth:", JSON.stringify(request.auth));
+        console.log("request.rawRequest.headers:", JSON.stringify(request.rawRequest.headers));
+        console.log("request.data:", JSON.stringify(request.data));
+        
+        // --- 鉴权检查：必须是已登录用户 ---
+        if (!request.auth) {
+            console.error("deleteSeniorAccountSelf called without authentication");
+            console.error("Full request:", JSON.stringify(request, null, 2));
+            throw new HttpsError("unauthenticated", "请先登录");
+        }
+        
+        console.log(`deleteSeniorAccountSelf called by uid: ${request.auth.uid}`);
+
+        const uid = request.auth.uid;
+        const db = admin.firestore();
+        const batch = db.batch();
+        
+        let deletedRelations = 0;
+        let deletedProfile = false;
+        let deletedUser = false;
+        let deletedAuth = false;
+        let seniorId: string | null = null;
+        let userDoc: FirebaseFirestore.DocumentSnapshot | null = null;
+
+        try {
+            console.log(`Senior self-deletion initiated by uid: ${uid}`);
+
+            // --- 1. 获取用户信息，确认是 SENIOR 角色 ---
+            userDoc = await db.collection("users").doc(uid).get();
+            
+            if (!userDoc.exists) {
+                console.error(`User document not found for uid: ${uid}`);
+                
+                // 尝试通过 senior_profiles 查找（兼容旧数据）
+                const profilesSnapshot = await db.collection("senior_profiles")
+                    .where("userId", "==", uid)
+                    .limit(1)
+                    .get();
+                
+                if (!profilesSnapshot.empty) {
+                    const profileDoc = profilesSnapshot.docs[0];
+                    seniorId = profileDoc.id;
+                    console.log(`Found senior profile via userId: ${seniorId}`);
+                    
+                    // 继续执行删除逻辑（跳过用户文档验证）
+                    deletedUser = false; // 标记为没有 user 文档
+                } else {
+                    throw new HttpsError("not-found", "User information not found. Please contact support.");
+                }
+            } else {
+                const userData = userDoc.data();
+                console.log(`User data found:`, { role: userData?.role, seniorId: userData?.seniorId });
+                
+                if (userData?.role !== "SENIOR") {
+                    throw new HttpsError(
+                        "permission-denied", 
+                        "Only senior accounts can use this feature"
+                    );
+                }
+
+                seniorId = userData.seniorId;
+                
+                // 如果 userData 中没有 seniorId，尝试通过 userId 查找
+                if (!seniorId) {
+                    console.log(`seniorId not found in user data, searching by userId...`);
+                    const profilesSnapshot = await db.collection("senior_profiles")
+                        .where("userId", "==", uid)
+                        .limit(1)
+                        .get();
+                    
+                    if (!profilesSnapshot.empty) {
+                        seniorId = profilesSnapshot.docs[0].id;
+                        console.log(`Found seniorId via userId lookup: ${seniorId}`);
+                    }
+                }
+            }
+
+            // --- 2. 检查是否还有关联的护理者 ---
+            if (seniorId) {
+                const relationsSnapshot = await db.collection("caregiver_relations")
+                    .where("seniorId", "==", seniorId)
+                    .where("status", "==", "active")
+                    .get();
+                
+                if (!relationsSnapshot.empty) {
+                    const caregiverCount = relationsSnapshot.size;
+                    const caregiverText = caregiverCount === 1 ? "caregiver" : "caregivers";
+                    
+                    throw new HttpsError(
+                        "failed-precondition",
+                        `Cannot delete account: ${caregiverCount} ${caregiverText} still linked. Please ask them to remove you first.`
+                    );
+                }
+
+                // --- 3. 批量删除所有 caregiver_relations (包括非活跃的) ---
+                const allRelationsSnapshot = await db.collection("caregiver_relations")
+                    .where("seniorId", "==", seniorId)
+                    .get();
+                
+                console.log(`Found ${allRelationsSnapshot.size} relations to delete`);
+                allRelationsSnapshot.docs.forEach(doc => {
+                    batch.delete(doc.ref);
+                    deletedRelations++;
+                });
+
+                // --- 4. 删除 senior_profile ---
+                const profileDoc = db.collection("senior_profiles").doc(seniorId);
+                batch.delete(profileDoc);
+                deletedProfile = true;
+            }
+
+            // --- 5. 删除 users 文档（如果存在）---
+            if (userDoc && userDoc.exists) {
+                batch.delete(userDoc.ref);
+                deletedUser = true;
+            }
+
+            // --- 6. 提交批量删除 (原子性操作) ---
+            await batch.commit();
+            console.log(`Batch deleted: ${deletedRelations} relations, ${deletedUser ? 'user doc,' : ''} and profile for uid: ${uid}`);
+
+            // --- 7. 删除 Firebase Auth 账户 ---
+            try {
+                await admin.auth().deleteUser(uid);
+                deletedAuth = true;
+                console.log(`Deleted Firebase Auth user: ${uid}`);
+            } catch (error: any) {
+                console.error(`Failed to delete Auth user:`, error);
+                // Auth 删除失败是严重问题，应该抛出错误
+                throw new HttpsError(
+                    "internal",
+                    "Failed to delete authentication account. Please contact support."
+                );
+            }
+
+            // --- 返回结果 ---
+            return {
+                success: true,
+                message: "Account deleted successfully",
+                deletedProfile: deletedProfile,
+                deletedRelations: deletedRelations,
+                deletedUser: deletedUser,
+                deletedAuth: deletedAuth
+            };
+
+        } catch (error: any) {
+            console.error("Delete senior account self error:", error);
+            
+            // 如果是业务错误（权限、前置条件），直接抛出
+            if (error instanceof HttpsError) {
+                throw error;
+            }
+            
+            // 其他错误
+            throw new HttpsError(
+                "internal", 
+                `删除账户失败: ${error.message}`
+            );
+        }
+    }
+);
+
+/**
  * 生成 8 位随机密码
  */
 function generateRandomPassword(): string {

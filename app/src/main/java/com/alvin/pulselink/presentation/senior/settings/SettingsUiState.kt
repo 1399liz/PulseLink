@@ -18,7 +18,11 @@ data class SettingsUiState(
     val shareHealthDataWithCaregiver: Boolean = true,
     val shareReminderDataWithCaregiver: Boolean = true,
     val allowAiReadPersonalData: Boolean = true,
-    )
+    // Delete Account fields
+    val isDeletingAccount: Boolean = false,
+    val accountDeletionSuccess: Boolean = false,
+    val accountDeletionError: String? = null
+)
 
 val SettingsUiState.shareDataWithCaregiver: Boolean
     get() = shareHealthDataWithCaregiver || shareReminderDataWithCaregiver

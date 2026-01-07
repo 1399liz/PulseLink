@@ -293,7 +293,12 @@ fun AppNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateHome = { navController.navigate(Screen.SeniorHome.route) },
                 onNavigateToAssistant = { navController.navigate(Screen.VoiceAssistant.route) },
-                onNavigateToProfile = { navController.navigate(Screen.SeniorProfile.route) }
+                onNavigateToProfile = { navController.navigate(Screen.SeniorProfile.route) },
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
         
