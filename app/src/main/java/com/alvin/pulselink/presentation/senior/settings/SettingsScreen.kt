@@ -43,10 +43,20 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit = {},
     onNavigateToAssistant: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {}
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToLogin: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showClearChatDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    
+    // 监听账号删除成功状态，自动导航到登录页
+    LaunchedEffect(uiState.accountDeletionSuccess) {
+        if (uiState.accountDeletionSuccess) {
+            onNavigateToLogin()
+            viewModel.clearAccountDeletionSuccess()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -221,6 +231,58 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            // Account Management Section
+            SettingsSection(
+                icon = Icons.Default.ManageAccounts,
+                iconColor = Color(0xFFDC2626),
+                title = "Account Management"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Delete Account Button
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showDeleteAccountDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFFEE2E2)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteForever,
+                                contentDescription = null,
+                                tint = Color(0xFFDC2626),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Delete Account",
+                                fontSize = 16.scaledSp(),
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
+                    }
+                    
+                    // 显示错误信息
+                    uiState.accountDeletionError?.let { error ->
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 14.scaledSp(),
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -320,6 +382,136 @@ fun SettingsScreen(
                             containerColor = Color(0xFFE5E7EB),
                             contentColor = Color(0xFF2C3E50)
                         )
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            fontSize = 17.scaledSp(),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            },
+            dismissButton = {}
+        )
+    }
+    
+    // Delete Account Confirmation Dialog
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            title = null,
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Icon with circular background
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .background(
+                                color = Color(0xFFFEE2E2),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = Color(0xFFDC2626),
+                            modifier = Modifier.size(40.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Title
+                    Text(
+                        text = "Delete Account?",
+                        fontSize = 22.scaledSp(),
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF2C3E50),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Description
+                    Text(
+                        text = "This will permanently delete your account and all associated data. This action cannot be undone.",
+                        fontSize = 16.scaledSp(),
+                        color = Color(0xFF6B7280),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 24.scaledSp()
+                    )
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    
+                    // Warning note
+                    Text(
+                        text = "⚠️ You must ensure all caregivers have removed you from their list first.",
+                        fontSize = 14.scaledSp(),
+                        color = Color(0xFFDC2626),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 20.scaledSp(),
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            },
+            confirmButton = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    // Delete Button (Red)
+                    Button(
+                        onClick = {
+                            viewModel.deleteSeniorAccount()
+                            showDeleteAccountDialog = false
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFDC2626),
+                            contentColor = Color.White
+                        ),
+                        enabled = !uiState.isDeletingAccount
+                    ) {
+                        if (uiState.isDeletingAccount) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White
+                            )
+                        } else {
+                            Text(
+                                text = "Delete Permanently",
+                                fontSize = 17.scaledSp(),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Cancel Button (Gray)
+                    Button(
+                        onClick = { showDeleteAccountDialog = false },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFE5E7EB),
+                            contentColor = Color(0xFF2C3E50)
+                        ),
+                        enabled = !uiState.isDeletingAccount
                     ) {
                         Text(
                             text = "Cancel",

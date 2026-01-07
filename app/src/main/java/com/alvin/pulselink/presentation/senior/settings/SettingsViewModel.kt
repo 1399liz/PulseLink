@@ -8,6 +8,7 @@ import com.alvin.pulselink.domain.usecase.ChangePasswordUseCase
 import com.alvin.pulselink.domain.repository.CaregiverRelationRepository
 import com.alvin.pulselink.domain.repository.SeniorProfileRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 @HiltViewModel
@@ -24,7 +26,8 @@ class SettingsViewModel @Inject constructor(
     private val changePasswordUseCase: ChangePasswordUseCase,
     private val firebaseAuth: FirebaseAuth,
     private val seniorProfileRepository: SeniorProfileRepository,
-    private val caregiverRelationRepository: CaregiverRelationRepository
+    private val caregiverRelationRepository: CaregiverRelationRepository,
+    private val functions: FirebaseFunctions
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -279,5 +282,83 @@ class SettingsViewModel @Inject constructor(
         val hasDigit = password.any { it.isDigit() }
         val hasSpecialChar = password.any { !it.isLetterOrDigit() }
         return hasUppercase && hasLowercase && hasDigit && hasSpecialChar
+    }
+
+    /**
+     * 老人端自主删除账号
+     * 
+     * 调用云函数 deleteSeniorAccountSelf，执行以下操作：
+     * 1. 删除所有 caregiver_relations
+     * 2. 删除 users 文档
+     * 3. 删除 senior_profiles 文档
+     * 4. 删除 Firebase Auth 账户
+     * 
+     * 成功后会更新 accountDeletionSuccess 状态，UI 层应监听该状态并导航到登录页
+     */
+    fun deleteSeniorAccount() {
+        viewModelScope.launch {
+            _uiState.update { 
+                it.copy(
+                    isDeletingAccount = true,
+                    accountDeletionError = null,
+                    accountDeletionSuccess = false
+                ) 
+            }
+
+            try {
+                // 调用云函数（无需传递参数，后端会使用 context.auth.uid）
+                val result = functions
+                    .getHttpsCallable("deleteSeniorAccountSelf")
+                    .call()
+                    .await()
+
+                val data = result.data as? Map<*, *>
+                val success = data?.get("success") as? Boolean ?: false
+
+                if (success) {
+                    _uiState.update { 
+                        it.copy(
+                            isDeletingAccount = false,
+                            accountDeletionSuccess = true,
+                            accountDeletionError = null
+                        ) 
+                    }
+                } else {
+                    val message = data?.get("message") as? String ?: "Unknown error"
+                    _uiState.update { 
+                        it.copy(
+                            isDeletingAccount = false,
+                            accountDeletionError = message
+                        ) 
+                    }
+                }
+            } catch (e: Exception) {
+                val errorMessage = when {
+                    e.message?.contains("still linked") == true -> 
+                        "Cannot delete account: caregivers still linked. Please ask them to remove you first."
+                    e.message?.contains("unauthenticated") == true -> 
+                        "Please log in first"
+                    e.message?.contains("permission-denied") == true -> 
+                        "Only senior accounts can use this feature"
+                    else -> 
+                        "Failed to delete account: ${e.message ?: "Unknown error"}"
+                }
+
+                _uiState.update { 
+                    it.copy(
+                        isDeletingAccount = false,
+                        accountDeletionError = errorMessage
+                    ) 
+                }
+            }
+        }
+    }
+
+    /**
+     * 清除账号删除成功状态
+     * UI 导航完成后应调用此方法重置状态
+     */
+    fun clearAccountDeletionSuccess() {
+        _uiState.update { it.copy(accountDeletionSuccess = false) }
     }
 }
