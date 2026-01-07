@@ -239,6 +239,39 @@ fun SettingsScreen(
                 title = "Account Management"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // 调试按钮：检查认证状态
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.refreshAuthState() },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = Color(0xFFE0F2FE)
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BugReport,
+                                contentDescription = null,
+                                tint = Color(0xFF0284C7),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Check Auth Status (Debug)",
+                                fontSize = 14.scaledSp(),
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF0284C7)
+                            )
+                        }
+                    }
+                    
                     // Delete Account Button
                     Card(
                         modifier = Modifier

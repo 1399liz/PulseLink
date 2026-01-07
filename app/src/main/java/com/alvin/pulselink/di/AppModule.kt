@@ -69,8 +69,13 @@ object AppModule {
      */
     @Provides
     @Singleton
-    fun provideFirebaseFunctions(): FirebaseFunctions {
-        return FirebaseFunctions.getInstance()
+    fun provideFirebaseFunctions(auth: FirebaseAuth): FirebaseFunctions {
+        val functions = FirebaseFunctions.getInstance()
+        
+        // 确保使用当前用户的认证上下文
+        android.util.Log.d("AppModule", "FirebaseFunctions initialized with auth: ${auth.currentUser?.uid}")
+        
+        return functions
     }
     
     /**

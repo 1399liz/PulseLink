@@ -2,6 +2,7 @@ package com.alvin.pulselink.presentation.senior.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.util.Log
 import com.alvin.pulselink.data.local.FontSize
 import com.alvin.pulselink.data.local.FontSizePreferencesManager
 import com.alvin.pulselink.domain.usecase.ChangePasswordUseCase
@@ -30,11 +31,26 @@ class SettingsViewModel @Inject constructor(
     private val functions: FirebaseFunctions
 ) : ViewModel() {
 
+    companion object {
+        private const val TAG = "SettingsViewModel"
+    }
+
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
     
     init {
         loadFontSize()
+        checkAuthStatus()
+    }
+    
+    private fun checkAuthStatus() {
+        val currentUser = firebaseAuth.currentUser
+        Log.d(TAG, "checkAuthStatus: currentUser = ${currentUser?.uid ?: "null"}")
+        if (currentUser != null) {
+            Log.d(TAG, "checkAuthStatus: User is logged in, email = ${currentUser.email}")
+        } else {
+            Log.e(TAG, "checkAuthStatus: User is NOT logged in!")
+        }
     }
     
     private fun loadFontSize() {
@@ -297,6 +313,28 @@ class SettingsViewModel @Inject constructor(
      */
     fun deleteSeniorAccount() {
         viewModelScope.launch {
+            Log.d(TAG, "=== deleteSeniorAccount called ===")
+            
+            // 验证用户是否已登录
+            val currentUser = firebaseAuth.currentUser
+            Log.d(TAG, "deleteSeniorAccount: Checking auth state...")
+            Log.d(TAG, "deleteSeniorAccount: currentUser = ${if (currentUser != null) "NOT NULL" else "NULL"}")
+            
+            if (currentUser == null) {
+                Log.e(TAG, "deleteSeniorAccount: User not logged in - currentUser is null")
+                Log.e(TAG, "deleteSeniorAccount: FirebaseAuth instance = $firebaseAuth")
+                _uiState.update { 
+                    it.copy(
+                        isDeletingAccount = false,
+                        accountDeletionError = "Please log in first"
+                    ) 
+                }
+                return@launch
+            }
+
+            Log.d(TAG, "deleteSeniorAccount: Current user UID = ${currentUser.uid}")
+            Log.d(TAG, "deleteSeniorAccount: Current user email = ${currentUser.email}")
+
             _uiState.update { 
                 it.copy(
                     isDeletingAccount = true,
@@ -306,14 +344,37 @@ class SettingsViewModel @Inject constructor(
             }
 
             try {
-                // 调用云函数（无需传递参数，后端会使用 context.auth.uid）
+                // 强制刷新 ID Token 以确保最新
+                val idTokenResult = currentUser.getIdToken(true).await()  // true = force refresh
+                val idToken = idTokenResult.token
+                Log.d(TAG, "deleteSeniorAccount: Got ID token (length=${idToken?.length ?: 0})")
+                
+                if (idToken == null) {
+                    Log.e(TAG, "deleteSeniorAccount: ID token is null!")
+                    _uiState.update { 
+                        it.copy(
+                            isDeletingAccount = false,
+                            accountDeletionError = "Failed to get authentication token. Please try logging out and back in."
+                        ) 
+                    }
+                    return@launch
+                }
+                
+                // 调用云函数
+                Log.d(TAG, "deleteSeniorAccount: Calling cloud function with refreshed auth...")
+                
+                // 传递空的 HashMap（和子女端调用方式保持一致）
+                val requestData = hashMapOf<String, Any>()
+                
                 val result = functions
                     .getHttpsCallable("deleteSeniorAccountSelf")
-                    .call()
+                    .call(requestData)
                     .await()
 
-                val data = result.data as? Map<*, *>
-                val success = data?.get("success") as? Boolean ?: false
+                Log.d(TAG, "deleteSeniorAccount: Cloud function returned successfully")
+
+                val responseData = result.data as? Map<*, *>
+                val success = responseData?.get("success") as? Boolean ?: false
 
                 if (success) {
                     _uiState.update { 
@@ -324,7 +385,7 @@ class SettingsViewModel @Inject constructor(
                         ) 
                     }
                 } else {
-                    val message = data?.get("message") as? String ?: "Unknown error"
+                    val message = responseData?.get("message") as? String ?: "Unknown error"
                     _uiState.update { 
                         it.copy(
                             isDeletingAccount = false,
@@ -333,13 +394,21 @@ class SettingsViewModel @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
+                Log.e(TAG, "deleteSeniorAccount failed", e)
                 val errorMessage = when {
-                    e.message?.contains("still linked") == true -> 
+                    e.message?.contains("still linked", ignoreCase = true) == true -> 
                         "Cannot delete account: caregivers still linked. Please ask them to remove you first."
-                    e.message?.contains("unauthenticated") == true -> 
+                    e.message?.contains("unauthenticated", ignoreCase = true) == true -> 
                         "Please log in first"
-                    e.message?.contains("permission-denied") == true -> 
+                    e.message?.contains("permission-denied", ignoreCase = true) == true -> 
                         "Only senior accounts can use this feature"
+                    e.message?.contains("NOT_FOUND", ignoreCase = true) == true ||
+                    e.message?.contains("not-found", ignoreCase = true) == true -> 
+                        "Account information not found. Please contact support."
+                    e.message?.contains("INTERNAL", ignoreCase = true) == true -> 
+                        "Server error. Please try again later or contact support."
+                    e.message?.contains("network", ignoreCase = true) == true -> 
+                        "Network error. Please check your connection and try again."
                     else -> 
                         "Failed to delete account: ${e.message ?: "Unknown error"}"
                 }
@@ -360,5 +429,22 @@ class SettingsViewModel @Inject constructor(
      */
     fun clearAccountDeletionSuccess() {
         _uiState.update { it.copy(accountDeletionSuccess = false) }
+    }
+    
+    /**
+     * 测试方法：刷新认证状态
+     */
+    fun refreshAuthState() {
+        checkAuthStatus()
+        val currentUser = firebaseAuth.currentUser
+        _uiState.update { 
+            it.copy(
+                accountDeletionError = if (currentUser == null) {
+                    "Auth state: NOT logged in"
+                } else {
+                    "Auth state: Logged in as ${currentUser.email} (${currentUser.uid})"
+                }
+            )
+        }
     }
 }
