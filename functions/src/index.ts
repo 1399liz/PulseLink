@@ -335,7 +335,7 @@ export const chatWithAI = onCall(
 
             // 获取模型 
             const model = genAI.getGenerativeModel({ 
-                model: "gemini-2.5-flash-lite",
+                model: "gemini-2.5-flash",
                 systemInstruction: systemInstruction
             });
 

@@ -141,7 +141,7 @@ export const onNewChatMessage = onDocumentCreated(
 
             // 3. 使用 systemInstruction 配置 AI 角色和行为
             const model = genAI.getGenerativeModel({ 
-                model: "gemini-2.5-flash-lite",
+                model: "gemini-2.5-flash",
                 systemInstruction: SENIOR_PROMPT(healthContext) + "\n\n" + VOICE_STYLE_INSTRUCTION
             });
 
@@ -402,17 +402,17 @@ export const onNewCaregiverChatMessage = onDocumentCreated(
             
             console.log(`Chat history: ${rawHistory.length} total, ${history.length} accessible`);
             
-            // 🛡️ 添加权限降级警告
+            // 🛡️ 添加权限降级警告（简化版，避免干扰音频理解）
             let permissionWarning = "";
             if (rawHistory.length > 0 && !canViewHealthData && !canViewReminders) {
-                permissionWarning = "\n\n⚠️ All permissions have been revoked. Do NOT use any health data from history.";
+                permissionWarning = "\n\n⚠️ Note: Personal data access is currently restricted.";
             } else if (rawHistory.length > 0 && (!canViewHealthData || !canViewReminders)) {
-                permissionWarning = "\n\n⚠️ Some permissions have been restricted. Only use data you have current access to.";
+                permissionWarning = "\n\n⚠️ Note: Some data access permissions are limited.";
             }
 
             // 4. 使用 systemInstruction 配置 AI 角色
             const model = genAI.getGenerativeModel({ 
-                model: "gemini-2.5-flash-lite",
+                model: "gemini-2.5-flash",
                 systemInstruction: CAREGIVER_PROMPT(seniorName, healthContext) + permissionWarning + "\n\n" + VOICE_STYLE_INSTRUCTION
             });
 
@@ -422,7 +422,7 @@ export const onNewCaregiverChatMessage = onDocumentCreated(
                 console.log("Using tool calling with permissions:", { canViewHealthData, canViewReminders });
                 replyText = await generateWithPersonalDataTools({
                     model,
-                    initialUserParts: [{ text: "Here is the caregiver's voice message:" }, audioPart],
+                    initialUserParts: [{ text: "Listen to this voice message and respond naturally:" }, audioPart],
                     ctx: {
                         db: admin.firestore(),
                         seniorProfileId,
@@ -439,7 +439,7 @@ export const onNewCaregiverChatMessage = onDocumentCreated(
                 console.log("Using basic chat without tools (no permissions)");
                 // 即使没有权限，AI 仍会在 prompt 中被告知限制，并提供友好的权限提示
                 const chat = model.startChat({ history: history });
-                const result = await chat.sendMessage([{ text: "Here is the caregiver's voice message:" }, audioPart]);
+                const result = await chat.sendMessage([{ text: "Listen to this voice message and respond naturally:" }, audioPart]);
                 replyText = result.response.text();
             }
 
