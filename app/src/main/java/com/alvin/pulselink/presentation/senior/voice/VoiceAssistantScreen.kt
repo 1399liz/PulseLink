@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -153,6 +155,24 @@ fun VoiceAssistantScreen(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
+                            tint = Color.White
+                        )
+                    }
+                },
+                actions = {
+                    // TTS toggle button
+                    IconButton(onClick = { viewModel.toggleTTS() }) {
+                        Icon(
+                            imageVector = if (uiState.ttsEnabled) {
+                                Icons.Default.VolumeUp
+                            } else {
+                                Icons.Default.VolumeOff
+                            },
+                            contentDescription = if (uiState.ttsEnabled) {
+                                "Disable voice reading"
+                            } else {
+                                "Enable voice reading"
+                            },
                             tint = Color.White
                         )
                     }
