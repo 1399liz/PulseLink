@@ -16,7 +16,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
@@ -26,6 +29,7 @@ import com.alvin.pulselink.presentation.caregiver.seniordetail.tabs.ReportsTab
 import com.alvin.pulselink.presentation.caregiver.seniordetail.tabs.AlertsTab
 import com.alvin.pulselink.presentation.caregiver.seniordetail.tabs.RemindersTab
 import com.alvin.pulselink.presentation.common.components.PulseLinkScaffold
+import kotlin.math.min
 
 /**
  * Senior Detail Screen - Caregiver 端查看老人详情
@@ -48,6 +52,23 @@ fun SeniorDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
     
+    // 获取屏幕配置
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val screenWidth = configuration.screenWidthDp
+    
+    // 动态计算字体大小
+    val titleFontSize = when {
+        screenWidth < 360 -> min(18f, 22f / fontScale)
+        else -> min(22f, 22f / fontScale.coerceAtLeast(1f))
+    }.sp
+    
+    val subtitleFontSize = when {
+        screenWidth < 360 -> min(12f, 14f / fontScale)
+        else -> min(14f, 14f / fontScale.coerceAtLeast(1f))
+    }.sp
+    
     LaunchedEffect(seniorId) {
         viewModel.loadSeniorDetails(seniorId)
     }
@@ -63,17 +84,21 @@ fun SeniorDetailScreen(
                 // Top Bar with back button
                 TopAppBar(
                     title = {
-                        Column {
+                        Column(modifier = Modifier.fillMaxWidth(0.7f)) {
                             Text(
                                 text = seniorName,
-                                fontSize = 22.scaledSp(),
+                                fontSize = titleFontSize,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "Health Overview",
-                                fontSize = 14.scaledSp(),
-                                color = Color.White.copy(alpha = 0.9f)
+                                fontSize = subtitleFontSize,
+                                color = Color.White.copy(alpha = 0.9f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },

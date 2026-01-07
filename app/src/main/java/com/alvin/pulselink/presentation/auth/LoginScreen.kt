@@ -4,9 +4,11 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
@@ -169,38 +172,33 @@ private fun LoginScreenContent(
         }
     }
     
+    // 获取屏幕配置
+    val configuration = LocalConfiguration.current
+    val screenHeight = configuration.screenHeightDp
+    val screenWidth = configuration.screenWidthDp
+    
+    // 动态缩放因子
+    val scaleFactor = kotlin.math.min(screenHeight / 800f, screenWidth / 400f).coerceIn(0.75f, 1.15f)
+    
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.backgroundColor)
+            .systemBarsPadding()
     ) {
-        // 返回按钮
-        IconButton(
-            onClick = onBackClick,
-            modifier = Modifier
-                .padding(16.dp)
-                .align(Alignment.TopStart)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = colors.textPrimary,
-                modifier = Modifier.size(28.dp)
-            )
-        }
-        
         // 主内容
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp)
-                .padding(top = 80.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = (28.dp.value * scaleFactor).coerceIn(20f, 32f).dp)
+                .padding(top = 80.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 用户图标
             Box(
                 modifier = Modifier
-                    .size(100.dp)
+                    .size((90.dp.value * scaleFactor).coerceIn(70f, 100f).dp)
                     .clip(CircleShape)
                     .background(colors.iconBackground),
                 contentAlignment = Alignment.Center
@@ -209,32 +207,32 @@ private fun LoginScreenContent(
                     imageVector = Icons.Default.Person,
                     contentDescription = "User Icon",
                     tint = colors.iconTint,
-                    modifier = Modifier.size(50.dp)
+                    modifier = Modifier.size((45.dp.value * scaleFactor).coerceIn(35f, 50f).dp)
                 )
             }
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height((24.dp.value * scaleFactor).coerceIn(16f, 32f).dp))
             
             // 标题
             Text(
                 text = stringResource(titleResId),
-                fontSize = 36.sp,
+                fontSize = (32.sp.value * scaleFactor).coerceIn(24f, 36f).sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height((6.dp.value * scaleFactor).coerceIn(4f, 8f).dp))
             
             // 副标题
             Text(
                 text = stringResource(R.string.login_welcome_back),
-                fontSize = 18.sp,
+                fontSize = (16.sp.value * scaleFactor).coerceIn(14f, 18f).sp,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center
             )
             
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height((32.dp.value * scaleFactor).coerceIn(24f, 40f).dp))
             
             // 老人端和子女端都使用邮箱密码登录
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -543,6 +541,21 @@ private fun LoginScreenContent(
                     )
                 }
             }
+        }
+        
+        // 返回按钮 - 放在最后确保在最上层
+        IconButton(
+            onClick = onBackClick,
+            modifier = Modifier
+                .padding(16.dp)
+                .align(Alignment.TopStart)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = colors.textPrimary,
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }

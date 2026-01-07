@@ -679,7 +679,7 @@ private fun SettingToggleItem(
             }
             Text(
                 text = title,
-                fontSize = 16.sp,
+                fontSize = 16.scaledSp(),
                 fontWeight = FontWeight.Normal,
                 color = if (enabled) Color(0xFF2C3E50) else Color(0xFF9E9E9E),
                 modifier = Modifier.weight(1f),

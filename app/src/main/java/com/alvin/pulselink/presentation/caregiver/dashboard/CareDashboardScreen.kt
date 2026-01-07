@@ -1,5 +1,7 @@
 ﻿package com.alvin.pulselink.presentation.caregiver.dashboard
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.min
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +46,12 @@ fun CareDashboardScreen(
     onLovedOneClick: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    
+    // 在一级页面时，返回手势退出应用
+    BackHandler {
+        (context as? Activity)?.finish()
+    }
     
     Scaffold(
         bottomBar = {
@@ -51,6 +63,24 @@ fun CareDashboardScreen(
             )
         }
     ) { paddingValues ->
+        // 获取屏幕配置和字体缩放
+        val configuration = LocalConfiguration.current
+        val density = LocalDensity.current
+        val fontScale = density.fontScale
+        val screenWidth = configuration.screenWidthDp
+        
+        // 动态计算标题字体大小，考虑屏幕宽度和字体缩放
+        val titleFontSize = when {
+            screenWidth < 360 -> min(24f, 32f / fontScale)  // 小屏
+            screenWidth < 400 -> min(28f, 32f / fontScale)  // 中小屏
+            else -> min(32f, 32f / fontScale.coerceAtLeast(1f))  // 标准屏
+        }.sp
+        
+        val subtitleFontSize = when {
+            screenWidth < 360 -> min(14f, 16f / fontScale)
+            else -> min(16f, 16f / fontScale.coerceAtLeast(1f))
+        }.sp
+        
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -62,16 +92,21 @@ fun CareDashboardScreen(
             // Header
             Text(
                 text = "Care Dashboard",
-                fontSize = 32.scaledSp(),
+                fontSize = titleFontSize,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF2C3E50)
+                color = Color(0xFF2C3E50),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                lineHeight = titleFontSize * 1.2f
             )
             
             Text(
                 text = "Managing ${uiState.lovedOnes.size} loved ones",
-                fontSize = 16.scaledSp(),
+                fontSize = subtitleFontSize,
                 color = Color(0xFF6B7280),
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 4.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             
             Spacer(modifier = Modifier.height(24.dp))

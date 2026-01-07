@@ -1,5 +1,7 @@
 package com.alvin.pulselink.presentation.caregiver.profile
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,12 @@ fun CaregiverProfileScreen(
     onLogout: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    
+    // 在一级页面时，返回手势退出应用
+    BackHandler {
+        (context as? Activity)?.finish()
+    }
     
     // 监听生命周期，当从其他页面返回时刷新数据
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -162,21 +171,23 @@ fun CaregiverProfileScreen(
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         OverviewItem(
                             count = uiState.goodStatusCount,
                             label = "Good Status",
                             color = Color(0xFF10B981),
                             icon = Icons.Default.Check,
-                            isLoading = uiState.isLoading
+                            isLoading = uiState.isLoading,
+                            modifier = Modifier.weight(1f)
                         )
                         OverviewItem(
                             count = uiState.attentionCount,
                             label = "Need Attention",
                             color = Color(0xFFF59E0B),
                             icon = Icons.Default.Warning,
-                            isLoading = uiState.isLoading
+                            isLoading = uiState.isLoading,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     
@@ -184,21 +195,23 @@ fun CaregiverProfileScreen(
                     
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         OverviewItem(
                             count = uiState.urgentCount,
                             label = "Urgent",
                             color = Color(0xFFEF4444),
                             icon = Icons.Default.Warning,
-                            isLoading = uiState.isLoading
+                            isLoading = uiState.isLoading,
+                            modifier = Modifier.weight(1f)
                         )
                         OverviewItem(
                             count = uiState.activeAlertsCount,
                             label = "Active Alerts",
                             color = Color(0xFF8B5CF6),
                             icon = Icons.Default.Notifications,
-                            isLoading = uiState.isLoading
+                            isLoading = uiState.isLoading,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -304,11 +317,11 @@ private fun OverviewItem(
     label: String,
     color: Color,
     icon: ImageVector,
-    isLoading: Boolean = false
+    isLoading: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
-            .width(150.dp)
+        modifier = modifier
             .background(
                 color = color.copy(alpha = 0.1f),
                 shape = RoundedCornerShape(12.dp)
@@ -333,7 +346,9 @@ private fun OverviewItem(
             text = label,
             fontSize = 13.scaledSp(),
             color = Color(0xFF6B7280),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
 }

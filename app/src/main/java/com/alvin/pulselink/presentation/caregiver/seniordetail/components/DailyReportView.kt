@@ -42,8 +42,8 @@ fun DailyReportView(
     
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Date Picker Card
         item {
@@ -211,7 +211,7 @@ private fun DatePickerCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -222,13 +222,14 @@ private fun DatePickerCard(
                 IconButton(
                     onClick = onPreviousDay,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(36.dp)
                         .background(Color(0xFFF3F4F6), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ChevronLeft,
                         contentDescription = "Previous day",
-                        tint = Color(0xFF6B7280)
+                        tint = Color(0xFF6B7280),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 
@@ -240,18 +241,18 @@ private fun DatePickerCard(
                         imageVector = Icons.Default.CalendarToday,
                         contentDescription = null,
                         tint = Color(0xFF8B5CF6),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Today",
-                        fontSize = 16.scaledSp(),
+                        fontSize = 14.scaledSp(),
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF111827)
                     )
                     Text(
                         text = dateFormatter.format(selectedDate),
-                        fontSize = 13.scaledSp(),
+                        fontSize = 12.scaledSp(),
                         color = Color(0xFF6B7280)
                     )
                 }
@@ -259,18 +260,19 @@ private fun DatePickerCard(
                 IconButton(
                     onClick = onNextDay,
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(36.dp)
                         .background(Color(0xFFF3F4F6), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = "Next day",
-                        tint = Color(0xFF6B7280)
+                        tint = Color(0xFF6B7280),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
             
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
             
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -282,15 +284,16 @@ private fun DatePickerCard(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = Color(0xFF8B5CF6)
-                    )
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.CalendarMonth,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Select Date", fontSize = 13.scaledSp())
+                    Text("Select", fontSize = 12.scaledSp(), maxLines = 1)
                 }
                 
                 OutlinedButton(
@@ -299,9 +302,16 @@ private fun DatePickerCard(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = Color(0xFF8B5CF6)
-                    )
+                    ),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
-                    Text("Today", fontSize = 13.scaledSp())
+                    Icon(
+                        imageVector = Icons.Default.Today,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("Today", fontSize = 12.scaledSp(), maxLines = 1)
                 }
             }
         }
@@ -324,7 +334,7 @@ private fun HealthMetricCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -348,15 +358,19 @@ private fun HealthMetricCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 14.scaledSp(),
+                    fontSize = 13.scaledSp(),
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF6B7280)
+                    color = Color(0xFF6B7280),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Text(
                     text = metric.value,
-                    fontSize = 22.scaledSp(),
+                    fontSize = 20.scaledSp(),
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF111827)
+                    color = Color(0xFF111827),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
             
@@ -410,30 +424,30 @@ private fun EmptyDailyReportView() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = Icons.Default.EventNote,
                 contentDescription = null,
                 tint = Color(0xFFD1D5DB),
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(56.dp)
             )
             
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             
             Text(
                 text = "No Data for This Date",
-                fontSize = 16.scaledSp(),
+                fontSize = 15.scaledSp(),
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF6B7280)
             )
             
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             
             Text(
                 text = "The older adult hasn't reported health data for this date",
-                fontSize = 13.scaledSp(),
+                fontSize = 12.scaledSp(),
                 color = Color(0xFF9CA3AF),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )

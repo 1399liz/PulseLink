@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import com.alvin.pulselink.domain.model.UserRole
 import com.alvin.pulselink.presentation.nav.Role
 import com.alvin.pulselink.presentation.common.theme.RoleThemeProvider
 import com.alvin.pulselink.presentation.common.theme.roleColors
+import kotlin.math.min
 
 /**
  * 统一的注册界面
@@ -86,20 +88,28 @@ fun RegisterScreen(
             },
             containerColor = colors.backgroundColor
         ) { paddingValues ->
+            // 获取屏幕配置
+            val configuration = LocalConfiguration.current
+            val screenHeight = configuration.screenHeightDp
+            val screenWidth = configuration.screenWidthDp
+            
+            // 动态缩放因子
+            val scaleFactor = min(screenHeight / 800f, screenWidth / 400f).coerceIn(0.75f, 1.15f)
+            
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = (24.dp.value * scaleFactor).coerceIn(16f, 28f).dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height((16.dp.value * scaleFactor).coerceIn(12f, 20f).dp))
                 
                 // 用户图标
                 Box(
                     modifier = Modifier
-                        .size(100.dp)
+                        .size((90.dp.value * scaleFactor).coerceIn(70f, 100f).dp)
                         .clip(CircleShape)
                         .background(colors.iconBackground),
                     contentAlignment = Alignment.Center
@@ -108,29 +118,29 @@ fun RegisterScreen(
                         imageVector = Icons.Default.Person,
                         contentDescription = "User",
                         tint = colors.iconTint,
-                        modifier = Modifier.size(50.dp)
+                        modifier = Modifier.size((45.dp.value * scaleFactor).coerceIn(35f, 50f).dp)
                     )
                 }
                 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height((20.dp.value * scaleFactor).coerceIn(16f, 24f).dp))
                 
                 // 标题
                 Text(
                     text = stringResource(titleResId),
-                    fontSize = 32.sp,
+                    fontSize = (28.sp.value * scaleFactor).coerceIn(22f, 32f).sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
             
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height((6.dp.value * scaleFactor).coerceIn(4f, 8f).dp))
             
             Text(
                 text = stringResource(R.string.register_create_account),
-                fontSize = 16.sp,
+                fontSize = (14.sp.value * scaleFactor).coerceIn(12f, 16f).sp,
                 color = colors.textSecondary
             )
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height((28.dp.value * scaleFactor).coerceIn(20f, 32f).dp))
             
             // 注册表单
             RegisterForm(
