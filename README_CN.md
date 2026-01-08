@@ -59,39 +59,99 @@ PulseLink 遵循 **Clean Architecture** 原则和 **MVVM** 模式：
 
 ```
 app/
-├── data/                      # 数据层
-├── domain/                    # 领域层（业务逻辑）
+├── core/                      # 核心工具和基类
+├── data/                      # 数据层（仓储实现）
+├── domain/                    # 领域层（模型和仓储接口）
 ├── presentation/              # 表现层（UI）
-│   ├── assistant/            # AI 语音助手功能
-│   ├── health/               # 健康数据输入
-│   ├── history/              # 健康历史查看
-│   ├── home/                 # 主仪表盘
-│   ├── login/                # 身份验证
-│   ├── navigation/           # 导航配置
-│   ├── profile/              # 用户资料
-│   ├── reminder/             # 单个药物提醒
-│   ├── reminderlist/         # 药物提醒列表
-│   └── welcome/              # 欢迎/引导页
-├── di/                       # 依赖注入
-└── ui/                       # UI 主题和组件
+│   ├── auth/                 # 身份验证与注册
+│   ├── senior/               # 老人端界面
+│   │   ├── health/           # 健康数据输入
+│   │   ├── history/          # 健康历史查看
+│   │   ├── home/             # 老人端仪表盘
+│   │   ├── linkguard/        # 链接守护功能
+│   │   ├── medication/       # 药物管理
+│   │   ├── profile/          # 个人资料管理
+│   │   ├── reminder/         # 药物提醒
+│   │   ├── settings/         # 设置与账户删除
+│   │   └── voice/            # AI 语音助手
+│   ├── caregiver/            # 子女端界面
+│   │   ├── aichat/           # AI 聊天助手
+│   │   ├── chat/             # 与老人聊天
+│   │   ├── dashboard/        # 主仪表盘
+│   │   ├── linkguard/        # 链接守护功能
+│   │   ├── profile/          # 个人资料管理
+│   │   ├── senior/           # 老人管理（创建/绑定/管理）
+│   │   ├── seniordetail/     # 老人详情视图
+│   │   └── settings/         # 设置
+│   ├── common/               # 共享组件与主题
+│   │   ├── base/             # 基类
+│   │   ├── components/       # 可复用 UI 组件
+│   │   ├── state/            # 通用状态管理
+│   │   └── theme/            # 应用主题与样式
+│   ├── nav/                  # 导航配置
+│   └── test/                 # 测试界面
+├── di/                        # 依赖注入（Hilt 模块）
+├── ui/                        # 旧版 UI（正在迁移到 common/）
+└── util/                      # 工具类与辅助函数
 ```
 
 ## 🧩 数据模型
 
-### Senior（老人模型）
+PulseLink 使用**模块化数据架构**（方案C），通过独立集合实现更好的可扩展性：
+
+### SeniorProfile（老人档案）
+**集合**: `senior_profiles/{seniorId}`
 - `id: String` – 唯一虚拟 ID（例如 `SNR-XXXXXXXX`）
+- `userId: String?` – Firebase Auth UID（老人自注册后绑定）
 - `name: String`、`age: Int`、`gender: String`
-- `healthHistory: HealthHistory`
-- `caregiverIds: List<String>` – 支持多个护理人员绑定同一老人
-- `creatorId: String` – 创建该老人账户的护理人员 ID
-- `createdAt: Long`
+- `avatarType: String` – 表情符号头像标识
+- `customAvatarUrl: String?` – 自定义头像（Firebase Storage）
+- `creatorId: String` – 创建者的护理人员 ID
+- `registrationType: String` – "自注册" | "护理者创建"
+- `shareHealthDataWithCaregiver: Boolean` – 共享健康数据
+- `allowAiReadPersonalData: Boolean` – 允许 AI 读取个人数据
 
-### HealthHistory（健康历史）
-- `bloodPressure: BloodPressureRecord?`、`heartRate: Int?`、`bloodSugar: Double?`
-- `medicalConditions: List<String>`、`medications: List<String>`、`allergies: List<String>`
+### CaregiverRelation（护理关系）
+**集合**: `caregiver_relations/{relationId}`
+- `id: String` – 复合 ID: `{caregiverId}_{seniorId}`
+- `caregiverId: String` – 护理者的 Firebase Auth UID
+- `seniorId: String` – 老人档案 ID
+- `relationship: String` – 关系类型，如"儿子"、"女儿"
+- `nickname: String` – 护理者对老人的称呼
+- `status: String` – "待审核" | "活跃" | "已拒绝"
+- `canViewHealthData: Boolean`、`canEditHealthData: Boolean`
+- `canViewReminders: Boolean`、`canEditReminders: Boolean`
 
-### BloodPressureRecord（血压记录）
-- `systolic: Int`、`diastolic: Int`、`recordedAt: Long`
+### HealthRecord（健康记录）
+**集合**: `health_records/{recordId}`
+- `id: String` – 自动生成的记录 ID
+- `seniorId: String` – 老人档案 ID（索引）
+- `type: String` – "血压" | "心率" | "血糖" | "体重"
+- `recordedAt: Long` – 时间戳
+- `recordedBy: String` – 记录者 UID（老人或护理者）
+- `systolic: Int?`、`diastolic: Int?` – 血压值
+- `heartRate: Int?` – 心率（bpm）
+- `bloodSugar: Double?` – 血糖（mmol/L）
+- `weight: Double?` – 体重（kg）
+- `notes: String` – 备注
+
+### User（用户）
+**集合**: `users/{userId}`
+- `id: String` – Firebase Auth UID
+- `email: String`、`name: String`、`username: String`
+- `role: UserRole` – "老人" | "护理者"
+- `customAvatarUrl: String?` – 自定义头像 URL
+
+### ChatMessage（聊天消息）
+**集合**: `chat_messages/{seniorId}/messages/{messageId}`
+- `id: String` – 消息 ID
+- `text: String` – 消息内容
+- `fromAssistant: Boolean` – AI 或用户消息
+- `type: MessageType` – "文本" | "音频"
+- `audioDownloadUrl: String?` – 音频文件 URL
+- `duration: Long` – 音频时长（ms）
+- `status: MessageStatus` – 消息状态
+- `timestamp: Long` – 创建时间
 
 ## 🛠️ 技术栈
 
@@ -161,17 +221,31 @@ cd PulseLink
 
 ## 📱 应用界面
 
-### 欢迎与认证
-- **欢迎屏幕**：选择老年人或护理人员登录
-- **登录屏幕**：使用手机号码进行身份验证
+### 身份验证流程
+- **欢迎屏幕**：选择老人端或子女端登录
+- **登录屏幕**：邮箱/密码认证，支持自动登录
+- **注册屏幕**：新用户注册并选择角色
+- **认证检查**：自动验证登录状态
+- **邮箱验证**：新账户的邮箱验证
+- **忘记密码**：密码重置功能
 
-### 主要功能
-- **主仪表盘**：健康指标概览和快速操作
-- **健康数据录入**：输入血压和心率
-- **健康历史**：查看带有状态指示器的历史健康记录
-- **个人资料**：用户信息和应用设置
-- **提醒**：查看和管理药物提醒
-- **语音助手**：AI 驱动的健康助手
+### 老人端功能
+- **主仪表盘**：健康指标概览与快捷操作
+- **健康数据输入**：输入血压、心率等生命体征
+- **健康历史**：查看带彩色状态编码的历史记录
+- **药物提醒**：查看、服用或错过药物提醒
+- **语音助手**：AI 聊天，支持语音输入/输出（TTS）
+- **个人资料管理**：编辑资料、上传自定义头像
+- **设置**：账户管理、偏好设置、账户删除
+
+### 子女端功能
+- **仪表盘**：所有绑定老人的健康概况
+- **老人管理**：创建、绑定、管理和查看老人账户
+- **老人详情**：单个老人的详细健康数据视图
+- **聊天**：与老人的文字沟通
+- **AI 聊天助手**：从 AI 获取护理建议
+- **个人资料管理**：编辑资料并上传头像
+- **链接守护**：关系管理的安全功能
 
 ## 🎨 设计亮点
 
@@ -200,29 +274,49 @@ PulseLink/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/alvin/pulselink/
+│   │   │   │   ├── core/              # 核心工具
 │   │   │   │   ├── data/              # 数据层
 │   │   │   │   │   └── repository/    # 仓储实现
 │   │   │   │   ├── domain/            # 领域层
 │   │   │   │   │   ├── model/         # 数据模型
 │   │   │   │   │   └── repository/    # 仓储接口
 │   │   │   │   ├── presentation/      # 表现层
-│   │   │   │   │   ├── senior/        # 老人端界面
+│   │   │   │   │   ├── auth/          # 身份验证界面
+│   │   │   │   │   ├── senior/        # 老人端模块
+│   │   │   │   │   │   ├── health/    # 健康数据输入
+│   │   │   │   │   │   ├── history/   # 健康历史
+│   │   │   │   │   │   ├── home/      # 老人端仪表盘
+│   │   │   │   │   │   ├── linkguard/ # 链接守护
+│   │   │   │   │   │   ├── medication/# 药物管理
 │   │   │   │   │   │   ├── profile/   # 个人资料管理
-│   │   │   │   │   │   ├── voice/     # 语音助手
-│   │   │   │   │   │   └── settings/  # 设置与账户删除
-│   │   │   │   │   ├── caregiver/     # 子女端界面
-│   │   │   │   │   │   ├── dashboard/ # 主仪表盘
-│   │   │   │   │   │   ├── profile/   # 个人资料管理
-│   │   │   │   │   │   ├── aichat/    # AI 聊天助手
+│   │   │   │   │   │   ├── reminder/  # 提醒
+│   │   │   │   │   │   ├── settings/  # 设置
+│   │   │   │   │   │   └── voice/     # 语音助手
+│   │   │   │   │   ├── caregiver/     # 子女端模块
+│   │   │   │   │   │   ├── aichat/    # AI 聊天
 │   │   │   │   │   │   ├── chat/      # 老人聊天
-│   │   │   │   │   │   └── senior/    # 老人管理
-│   │   │   │   │   └── nav/           # 导航
+│   │   │   │   │   │   ├── dashboard/ # 仪表盘
+│   │   │   │   │   │   ├── linkguard/ # 链接守护
+│   │   │   │   │   │   ├── profile/   # 个人资料
+│   │   │   │   │   │   ├── senior/    # 老人管理
+│   │   │   │   │   │   ├── seniordetail/ # 老人详情
+│   │   │   │   │   │   └── settings/  # 设置
+│   │   │   │   │   ├── common/        # 共享组件
+│   │   │   │   │   │   ├── base/      # 基类
+│   │   │   │   │   │   ├── components/# UI 组件
+│   │   │   │   │   │   ├── state/     # 状态管理
+│   │   │   │   │   │   └── theme/     # 主题与样式
+│   │   │   │   │   ├── nav/           # 导航
+│   │   │   │   │   └── test/          # 测试界面
 │   │   │   │   ├── di/                # 依赖注入
+│   │   │   │   ├── ui/                # 旧版 UI 组件
 │   │   │   │   └── util/              # 工具类
-│   │   │   ├── res/
+│   │   │   │   ├── MainActivity.kt    # 主活动
+│   │   │   │   └── PulseLinkApplication.kt # 应用类
+│   │   │   ├── res/                   # 资源文件
 │   │   │   └── AndroidManifest.xml
-│   │   ├── androidTest/
-│   │   └── test/
+│   │   ├── androidTest/               # 仪器测试
+│   │   └── test/                      # 单元测试
 │   └── build.gradle.kts
 ├── functions/                          # Firebase 云函数
 │   ├── src/
@@ -231,16 +325,19 @@ PulseLink/
 │   │   ├── transcribe.ts               # 语音转文本
 │   │   ├── deleteAccount.ts            # 账户删除
 │   │   └── ai/                         # AI 集成
+│   ├── lib/                            # 编译后的 JavaScript
 │   └── package.json
 ├── gradle/
-│   └── libs.versions.toml
-├── build.gradle.kts
-├── settings.gradle.kts
-├── firebase.json
-├── firestore.rules
-├── storage.rules
-├── README.md
-└── README_CN.md
+│   ├── libs.versions.toml              # 依赖版本
+│   └── wrapper/                        # Gradle 包装器
+├── build.gradle.kts                    # 根构建配置
+├── settings.gradle.kts                 # 项目设置
+├── firebase.json                       # Firebase 配置
+├── firestore.rules                     # Firestore 安全规则
+├── firestore.indexes.json              # Firestore 索引
+├── storage.rules                       # Storage 安全规则
+├── README.md                           # 英文文档
+└── README_CN.md                        # 中文文档
 ```
 
 ## 🧪 测试
@@ -318,29 +415,42 @@ PulseLink/
 1. **创建 Firebase 项目**：
    - 访问 [Firebase 控制台](https://console.firebase.google.com/)
    - 创建新项目或使用现有项目
+   - 启用 Google Analytics（可选）
 
 2. **添加 Android 应用**：
    - 使用包名注册应用：`com.alvin.pulselink`
    - 下载 `google-services.json`
+   - 放置到 `app/` 目录
 
-3. **添加配置文件**：
+3. **启用 Firebase 服务**：
+   - **Authentication**：启用邮箱/密码提供商
+   - **Firestore Database**：以生产模式创建数据库
+   - **Cloud Storage**：启用存储以保存头像和音频文件
+   - **Cloud Functions**：部署函数以集成 AI
+
+4. **配置安全规则**：
    ```bash
-   # 将下载的文件复制到 app 目录
-   cp /path/to/google-services.json app/
-   ```
+   # 部署 Firestore 规则
+   firebase deploy --only firestore:rules
    
-   或重命名示例文件：
-   ```bash
-   cp app/google-services.json.example app/google-services.json
-   # 然后使用实际的 Firebase 凭据更新
+   # 部署 Storage 规则
+   firebase deploy --only storage
+   
+   # 部署云函数
+   cd functions
+   npm install
+   firebase deploy --only functions
    ```
 
-4. **启用 Firebase 服务**（在 Firebase 控制台中）：
-   - Authentication（如需要）
-   - Firestore Database（如需要）
-   - Cloud Storage（如需要）
+5. **设置环境变量**（用于云函数）：
+   ```bash
+   firebase functions:config:set openai.api_key="你的-openai-api-密钥"
+   ```
 
-⚠️ **重要**：切勿将 `google-services.json` 提交到版本控制，因为它包含 API 密钥！
+⚠️ **重要事项**：
+- 切勿将 `google-services.json` 提交到版本控制
+- 将其添加到 `.gitignore`
+- 使用 `app/google-services.json.example` 作为模板
 
 ### API 密钥
 在 `local.properties` 中配置 API 密钥：
