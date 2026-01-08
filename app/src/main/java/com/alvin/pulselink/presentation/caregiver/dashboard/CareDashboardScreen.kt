@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.util.AvatarHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -353,7 +354,10 @@ private fun LovedOneCard(
                         AsyncImage(
                             model = lovedOne.customAvatarUrl,
                             contentDescription = "Avatar",
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
                         )
                     } else {
                         // 显示emoji
