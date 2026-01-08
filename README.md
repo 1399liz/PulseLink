@@ -13,7 +13,12 @@ PulseLink is designed to help seniors and their caregivers manage health data, m
 ### 👤 User Management
 - **Dual Login System**: Separate login flows for seniors and caregivers
 - **Role-based Access**: Tailored experiences based on user role
-- **Profile Management**: Personalized user profiles with health summaries
+- **Profile Management**: Personalized user profiles with custom avatars and health summaries
+- **Custom Avatars**: Upload and display custom profile pictures with emoji fallback
+- **Profile Editing**: Update name, age, gender, and avatar for both seniors and caregivers
+- **Auto Login**: Automatic login for returning users with secure session management
+- **Login History**: Track and display user login history with timestamps
+- **Account Deletion**: Self-service account deletion with confirmation dialog
 
 ### 🩺 Health Monitoring
 - **Blood Pressure Tracking**: Record and monitor systolic/diastolic readings
@@ -28,15 +33,20 @@ PulseLink is designed to help seniors and their caregivers manage health data, m
 - **Medication Details**: Dosage, timing, and medication name tracking
 
 ### 👥 Senior Account Management
-- **Create Senior Account**: Creating a senior auto-links the creator; shows a success snackbar and returns to the caregiver home for viewing linked seniors.
-- **Manage Seniors (Created List)**: Displays only the seniors that you created (`creatorId`).
-- **Link Senior Account**: Link an existing senior by ID; prevents duplicate links and stores multiple caregivers via `caregiverIds`.
-- **Copy Senior ID**: One-click copy button next to the ID in the created seniors list.
+- **Create Senior Account**: Creating a senior auto-links the creator; shows a success snackbar and returns to the caregiver home for viewing linked seniors
+- **Manage Seniors (Created List)**: Displays only the seniors that you created (`creatorId`)
+- **Link Senior Account**: Link an existing senior by ID; prevents duplicate links and stores multiple caregivers via `caregiverIds`
+- **Copy Senior ID**: One-click copy button next to the ID in the created seniors list
+- **Delete Senior**: Remove senior accounts with proper cleanup of related data
 
 ### 🤖 AI Voice Assistant
-- **Conversational Interface**: Chat-based interaction for health queries
-- **Voice Input Support**: Speak to ask questions
-- **Health Guidance**: Get answers about health and medication
+- **Conversational Interface**: Chat-based interaction for health queries and emotional support
+- **Voice Input Support**: Speak to ask questions with real-time transcription
+- **Voice Output (TTS)**: AI responses read aloud using Text-to-Speech
+- **Audio Processing**: Support for audio-to-text and text-to-audio conversion
+- **Health Guidance**: Get answers about health, medication, and daily care
+- **Persistent Chat History**: View and continue previous conversations
+- **Caregiver AI Chat**: Dedicated AI assistant for caregivers to get advice about senior care
 
 ### 📊 Dashboard
 - **Health Data Overview**: Quick access to vital health metrics
@@ -97,9 +107,24 @@ app/
 - **StateFlow** - Reactive state management
 - **Kotlin Coroutines** - Asynchronous programming
 
+### Backend & Cloud
+- **Firebase Authentication** - User authentication and session management
+- **Cloud Firestore** - Real-time NoSQL database
+- **Firebase Storage** - Cloud storage for user-generated content (avatars, audio files)
+- **Cloud Functions** - Serverless backend functions for AI integration
+- **OpenAI API** - AI-powered chat and health guidance
+- **Whisper API** - Speech-to-text transcription
+- **TTS API** - Text-to-speech voice synthesis
+
+### Media & Image Processing
+- **Coil** - Image loading and caching library
+- **MediaRecorder** - Audio recording for voice input
+- **MediaPlayer** - Audio playback for TTS responses
+
 ### Build & Tools
 - **Gradle Kotlin DSL** - Build configuration
 - **Version Catalogs** - Dependency management
+- **KSP** - Kotlin Symbol Processing for code generation
 - **Android Studio** - IDE
 
 ## 📋 Prerequisites
@@ -175,23 +200,47 @@ PulseLink/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/alvin/pulselink/
-│   │   │   │   ├── data/
-│   │   │   │   ├── domain/
-│   │   │   │   ├── presentation/
-│   │   │   │   ├── di/
-│   │   │   │   └── ui/
+│   │   │   │   ├── data/              # Data layer
+│   │   │   │   │   └── repository/    # Repository implementations
+│   │   │   │   ├── domain/            # Domain layer
+│   │   │   │   │   ├── model/         # Data models
+│   │   │   │   │   └── repository/    # Repository interfaces
+│   │   │   │   ├── presentation/      # Presentation layer
+│   │   │   │   │   ├── senior/        # Senior user screens
+│   │   │   │   │   │   ├── profile/   # Profile management
+│   │   │   │   │   │   ├── voice/     # Voice assistant
+│   │   │   │   │   │   └── settings/  # Settings & account deletion
+│   │   │   │   │   ├── caregiver/     # Caregiver screens
+│   │   │   │   │   │   ├── dashboard/ # Main dashboard
+│   │   │   │   │   │   ├── profile/   # Profile management
+│   │   │   │   │   │   ├── aichat/    # AI chat assistant
+│   │   │   │   │   │   ├── chat/      # Senior chat
+│   │   │   │   │   │   └── senior/    # Senior management
+│   │   │   │   │   └── nav/           # Navigation
+│   │   │   │   ├── di/                # Dependency injection
+│   │   │   │   └── util/              # Utility classes
 │   │   │   ├── res/
 │   │   │   └── AndroidManifest.xml
 │   │   ├── androidTest/
 │   │   └── test/
 │   └── build.gradle.kts
+├── functions/                          # Firebase Cloud Functions
+│   ├── src/
+│   │   ├── index.ts                    # Main functions entry
+│   │   ├── chatWithAudio.ts            # Audio chat handler
+│   │   ├── transcribe.ts               # Speech-to-text
+│   │   ├── deleteAccount.ts            # Account deletion
+│   │   └── ai/                         # AI integration
+│   └── package.json
 ├── gradle/
 │   └── libs.versions.toml
 ├── build.gradle.kts
 ├── settings.gradle.kts
-├── ARCHITECTURE.md
-├── MIGRATION_GUIDE.md
-└── README.md
+├── firebase.json
+├── firestore.rules
+├── storage.rules
+├── README.md
+└── README_CN.md
 ```
 
 ## 🧪 Testing
@@ -236,14 +285,26 @@ For support, please open an issue in the GitHub repository or contact the develo
 
 ## 🗺️ Roadmap
 
+### Completed ✅
+- [x] AI Voice Assistant with TTS
+- [x] Custom avatar upload and display
+- [x] Auto-login functionality
+- [x] Account deletion feature
+- [x] Login history tracking
+- [x] Cloud data synchronization (Firebase)
+- [x] Caregiver AI chat assistant
+- [x] Profile editing for both roles
+
+### In Progress 🚧
 - [ ] Integration with wearable devices
-- [ ] Real-time health monitoring
-- [ ] Caregiver notification system
-- [ ] Multi-language support
-- [ ] Cloud data synchronization
+- [ ] Real-time health monitoring alerts
+- [ ] Caregiver push notification system
+- [ ] Multi-language support (English/Chinese)
 - [ ] Emergency contact features
-- [ ] Health report generation
+- [ ] Health report generation and export
 - [ ] Integration with healthcare providers
+- [ ] Video call support for caregivers
+- [ ] Advanced health analytics and trends
 
 ## 📱 Screenshots
 
