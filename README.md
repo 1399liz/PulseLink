@@ -59,39 +59,99 @@ PulseLink follows **Clean Architecture** principles with **MVVM** pattern:
 
 ```
 app/
-├── data/                      # Data layer
-├── domain/                    # Domain layer (business logic)
+├── core/                      # Core utilities and base classes
+├── data/                      # Data layer (repositories implementation)
+├── domain/                    # Domain layer (models & repository interfaces)
 ├── presentation/              # Presentation layer (UI)
-│   ├── assistant/            # AI voice assistant feature
-│   ├── health/               # Health data input
-│   ├── history/              # Health history viewing
-│   ├── home/                 # Main dashboard
-│   ├── login/                # Authentication
-│   ├── navigation/           # Navigation configuration
-│   ├── profile/              # User profile
-│   ├── reminder/             # Single medication reminder
-│   ├── reminderlist/         # Medication reminder list
-│   └── welcome/              # Welcome/onboarding
-├── di/                       # Dependency Injection
-└── ui/                       # UI theme and components
+│   ├── auth/                 # Authentication & registration
+│   ├── senior/               # Senior user screens
+│   │   ├── health/           # Health data input
+│   │   ├── history/          # Health history viewing
+│   │   ├── home/             # Senior dashboard
+│   │   ├── linkguard/        # Link guard feature
+│   │   ├── medication/       # Medication management
+│   │   ├── profile/          # Profile management
+│   │   ├── reminder/         # Medication reminders
+│   │   ├── settings/         # Settings & account deletion
+│   │   └── voice/            # AI voice assistant
+│   ├── caregiver/            # Caregiver screens
+│   │   ├── aichat/           # AI chat assistant
+│   │   ├── chat/             # Chat with seniors
+│   │   ├── dashboard/        # Main dashboard
+│   │   ├── linkguard/        # Link guard feature
+│   │   ├── profile/          # Profile management
+│   │   ├── senior/           # Senior management (create/link/manage)
+│   │   ├── seniordetail/     # Senior detail view
+│   │   └── settings/         # Settings
+│   ├── common/               # Shared components & theme
+│   │   ├── base/             # Base classes
+│   │   ├── components/       # Reusable UI components
+│   │   ├── state/            # Common state management
+│   │   └── theme/            # App theme & styling
+│   ├── nav/                  # Navigation configuration
+│   └── test/                 # Test screens
+├── di/                        # Dependency Injection (Hilt modules)
+├── ui/                        # Legacy UI (being migrated to common/)
+└── util/                      # Utility classes & helpers
 ```
 
 ## 🧩 Data Model
 
-### Senior
+PulseLink uses a **modular data architecture** (Plan C) with separate collections for better scalability:
+
+### SeniorProfile
+**Collection**: `senior_profiles/{seniorId}`
 - `id: String` – Unique virtual ID (e.g., `SNR-XXXXXXXX`)
+- `userId: String?` – Firebase Auth UID (linked after senior self-registration)
 - `name: String`, `age: Int`, `gender: String`
-- `healthHistory: HealthHistory`
-- `caregiverIds: List<String>` – Multiple caregivers linked to this senior
+- `avatarType: String` – Emoji avatar identifier
+- `customAvatarUrl: String?` – Custom avatar from Firebase Storage
 - `creatorId: String` – Caregiver who created this senior account
-- `createdAt: Long`
+- `registrationType: String` – "SELF_REGISTERED" | "CAREGIVER_CREATED"
+- `shareHealthDataWithCaregiver: Boolean`
+- `allowAiReadPersonalData: Boolean`
 
-### HealthHistory
-- `bloodPressure: BloodPressureRecord?`, `heartRate: Int?`, `bloodSugar: Double?`
-- `medicalConditions: List<String>`, `medications: List<String>`, `allergies: List<String>`
+### CaregiverRelation
+**Collection**: `caregiver_relations/{relationId}`
+- `id: String` – Composite ID: `{caregiverId}_{seniorId}`
+- `caregiverId: String` – Caregiver's Firebase Auth UID
+- `seniorId: String` – Senior profile ID
+- `relationship: String` – e.g., "Son", "Daughter"
+- `nickname: String` – Caregiver's name for senior
+- `status: String` – "pending" | "active" | "rejected"
+- `canViewHealthData: Boolean`, `canEditHealthData: Boolean`
+- `canViewReminders: Boolean`, `canEditReminders: Boolean`
 
-### BloodPressureRecord
-- `systolic: Int`, `diastolic: Int`, `recordedAt: Long`
+### HealthRecord
+**Collection**: `health_records/{recordId}`
+- `id: String` – Auto-generated record ID
+- `seniorId: String` – Senior profile ID (indexed)
+- `type: String` – "BLOOD_PRESSURE" | "HEART_RATE" | "BLOOD_SUGAR" | "WEIGHT"
+- `recordedAt: Long` – Timestamp
+- `recordedBy: String` – UID of recorder (senior or caregiver)
+- `systolic: Int?`, `diastolic: Int?` – Blood pressure values
+- `heartRate: Int?` – Heart rate (bpm)
+- `bloodSugar: Double?` – Blood sugar (mmol/L)
+- `weight: Double?` – Weight (kg)
+- `notes: String` – Additional notes
+
+### User
+**Collection**: `users/{userId}`
+- `id: String` – Firebase Auth UID
+- `email: String`, `name: String`, `username: String`
+- `role: UserRole` – "SENIOR" | "CAREGIVER"
+- `customAvatarUrl: String?` – Custom avatar URL
+
+### ChatMessage
+**Collection**: `chat_messages/{seniorId}/messages/{messageId}`
+- `id: String` – Message ID
+- `text: String` – Message content
+- `fromAssistant: Boolean` – AI or user message
+- `type: MessageType` – "TEXT" | "AUDIO"
+- `audioDownloadUrl: String?` – Audio file URL
+- `duration: Long` – Audio duration (ms)
+- `status: MessageStatus` – Message status
+- `timestamp: Long` – Creation time
 
 ## 🛠️ Tech Stack
 
@@ -161,17 +221,31 @@ cd PulseLink
 
 ## 📱 App Screens
 
-### Welcome & Authentication
+### Authentication Flow
 - **Welcome Screen**: Choose between senior or caregiver login
-- **Login Screen**: Authenticate using phone number
+- **Login Screen**: Email/password authentication with auto-login support
+- **Register Screen**: New user registration with role selection
+- **Auth Check Screen**: Automatic authentication verification
+- **Email Verification**: Email verification for new accounts
+- **Forgot Password**: Password reset functionality
 
-### Main Features
-- **Home Dashboard**: Overview of health metrics and quick actions
-- **Health Data Entry**: Input blood pressure and heart rate
-- **Health History**: View past health records with status indicators
-- **Profile**: User information and app settings
-- **Reminders**: View and manage medication reminders
-- **Voice Assistant**: AI-powered health assistant
+### Senior User Features
+- **Home Dashboard**: Health metrics overview with quick actions
+- **Health Data Entry**: Input blood pressure, heart rate, and other vitals
+- **Health History**: View past health records with color-coded status
+- **Medication Reminders**: View, take, or miss medication reminders
+- **Voice Assistant**: AI-powered chat with voice input/output (TTS)
+- **Profile Management**: Edit profile, upload custom avatar
+- **Settings**: Account management, preferences, and account deletion
+
+### Caregiver Features
+- **Dashboard**: Overview of all linked seniors with health summaries
+- **Senior Management**: Create, link, manage, and view senior accounts
+- **Senior Detail**: Detailed view of individual senior's health data
+- **Chat**: Text communication with seniors
+- **AI Chat Assistant**: Get care advice from AI
+- **Profile Management**: Edit profile and upload avatar
+- **Link Guard**: Security feature for relationship management
 
 ## 🎨 Design Highlights
 
@@ -200,29 +274,49 @@ PulseLink/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/alvin/pulselink/
+│   │   │   │   ├── core/              # Core utilities
 │   │   │   │   ├── data/              # Data layer
 │   │   │   │   │   └── repository/    # Repository implementations
 │   │   │   │   ├── domain/            # Domain layer
 │   │   │   │   │   ├── model/         # Data models
 │   │   │   │   │   └── repository/    # Repository interfaces
 │   │   │   │   ├── presentation/      # Presentation layer
-│   │   │   │   │   ├── senior/        # Senior user screens
+│   │   │   │   │   ├── auth/          # Authentication screens
+│   │   │   │   │   ├── senior/        # Senior user module
+│   │   │   │   │   │   ├── health/    # Health data input
+│   │   │   │   │   │   ├── history/   # Health history
+│   │   │   │   │   │   ├── home/      # Senior dashboard
+│   │   │   │   │   │   ├── linkguard/ # Link guard
+│   │   │   │   │   │   ├── medication/# Medication management
 │   │   │   │   │   │   ├── profile/   # Profile management
-│   │   │   │   │   │   ├── voice/     # Voice assistant
-│   │   │   │   │   │   └── settings/  # Settings & account deletion
-│   │   │   │   │   ├── caregiver/     # Caregiver screens
-│   │   │   │   │   │   ├── dashboard/ # Main dashboard
-│   │   │   │   │   │   ├── profile/   # Profile management
-│   │   │   │   │   │   ├── aichat/    # AI chat assistant
+│   │   │   │   │   │   ├── reminder/  # Reminders
+│   │   │   │   │   │   ├── settings/  # Settings
+│   │   │   │   │   │   └── voice/     # Voice assistant
+│   │   │   │   │   ├── caregiver/     # Caregiver module
+│   │   │   │   │   │   ├── aichat/    # AI chat
 │   │   │   │   │   │   ├── chat/      # Senior chat
-│   │   │   │   │   │   └── senior/    # Senior management
-│   │   │   │   │   └── nav/           # Navigation
+│   │   │   │   │   │   ├── dashboard/ # Dashboard
+│   │   │   │   │   │   ├── linkguard/ # Link guard
+│   │   │   │   │   │   ├── profile/   # Profile
+│   │   │   │   │   │   ├── senior/    # Senior management
+│   │   │   │   │   │   ├── seniordetail/ # Senior details
+│   │   │   │   │   │   └── settings/  # Settings
+│   │   │   │   │   ├── common/        # Shared components
+│   │   │   │   │   │   ├── base/      # Base classes
+│   │   │   │   │   │   ├── components/# UI components
+│   │   │   │   │   │   ├── state/     # State management
+│   │   │   │   │   │   └── theme/     # Theme & styling
+│   │   │   │   │   ├── nav/           # Navigation
+│   │   │   │   │   └── test/          # Test screens
 │   │   │   │   ├── di/                # Dependency injection
+│   │   │   │   ├── ui/                # Legacy UI components
 │   │   │   │   └── util/              # Utility classes
-│   │   │   ├── res/
+│   │   │   │   ├── MainActivity.kt    # Main activity
+│   │   │   │   └── PulseLinkApplication.kt # Application class
+│   │   │   ├── res/                   # Resources
 │   │   │   └── AndroidManifest.xml
-│   │   ├── androidTest/
-│   │   └── test/
+│   │   ├── androidTest/               # Instrumented tests
+│   │   └── test/                      # Unit tests
 │   └── build.gradle.kts
 ├── functions/                          # Firebase Cloud Functions
 │   ├── src/
@@ -231,16 +325,19 @@ PulseLink/
 │   │   ├── transcribe.ts               # Speech-to-text
 │   │   ├── deleteAccount.ts            # Account deletion
 │   │   └── ai/                         # AI integration
+│   ├── lib/                            # Compiled JavaScript
 │   └── package.json
 ├── gradle/
-│   └── libs.versions.toml
-├── build.gradle.kts
-├── settings.gradle.kts
-├── firebase.json
-├── firestore.rules
-├── storage.rules
-├── README.md
-└── README_CN.md
+│   ├── libs.versions.toml              # Dependency versions
+│   └── wrapper/                        # Gradle wrapper
+├── build.gradle.kts                    # Root build config
+├── settings.gradle.kts                 # Project settings
+├── firebase.json                       # Firebase config
+├── firestore.rules                     # Firestore security rules
+├── firestore.indexes.json              # Firestore indexes
+├── storage.rules                       # Storage security rules
+├── README.md                           # English documentation
+└── README_CN.md                        # Chinese documentation
 ```
 
 ## 🧪 Testing
@@ -318,28 +415,42 @@ This project uses Firebase services. To set it up:
 1. **Create a Firebase Project**:
    - Go to [Firebase Console](https://console.firebase.google.com/)
    - Create a new project or use existing one
+   - Enable Google Analytics (optional)
 
 2. **Add Android App**:
    - Register your app with package name: `com.alvin.pulselink`
    - Download `google-services.json`
+   - Place it in the `app/` directory
 
-3. **Add Configuration File**:
+3. **Enable Firebase Services**:
+   - **Authentication**: Enable Email/Password provider
+   - **Firestore Database**: Create database in production mode
+   - **Cloud Storage**: Enable storage for avatars and audio files
+   - **Cloud Functions**: Deploy functions for AI integration
+
+4. **Configure Security Rules**:
    ```bash
-   # Copy the downloaded file to app directory
-   cp /path/to/google-services.json app/
-   ```
+   # Deploy Firestore rules
+   firebase deploy --only firestore:rules
    
-   Or rename the example file:
-   ```bash
-   cp app/google-services.json.example app/google-services.json
+   # Deploy Storage rules
+   firebase deploy --only storage
+   
+   # Deploy Cloud Functions
+   cd functions
+   npm install
+   firebase deploy --only functions
    ```
 
-4. **Enable Firebase Services** (in Firebase Console):
-   - Authentication (if needed)
-   - Firestore Database (if needed)
-   - Cloud Storage (if needed)
+5. **Set Environment Variables** (for Cloud Functions):
+   ```bash
+   firebase functions:config:set openai.api_key="your-openai-api-key"
+   ```
 
-⚠️ **Important**: Never commit `google-services.json` to version control as it contains API keys!
+⚠️ **Important**: 
+- Never commit `google-services.json` to version control
+- Add it to `.gitignore`
+- Use `app/google-services.json.example` as a template
 
 ### API Keys
 Configure API keys in `local.properties`:
