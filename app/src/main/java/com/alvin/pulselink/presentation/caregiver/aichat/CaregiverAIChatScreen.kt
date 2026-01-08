@@ -25,15 +25,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
 import com.alvin.pulselink.domain.model.ChatMessage
 import com.alvin.pulselink.domain.model.MessageType
 import com.alvin.pulselink.presentation.common.components.AudioMessageCard
+import com.alvin.pulselink.util.AvatarHelper
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.*
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -144,18 +147,37 @@ fun CaregiverAIChatScreen(
                             )
                         }
                         
-                        // 老人头像
+                        // 老人头像 - 使用统一的头像显示逻辑
+                        val avatarDisplay = AvatarHelper.getDisplayAvatar(
+                            customAvatarUrl = uiState.seniorAvatarUrl,
+                            age = 0,
+                            gender = "",
+                            avatarType = ""
+                        )
+                        
                         Box(
                             modifier = Modifier
                                 .size(50.dp)
+                                .clip(CircleShape)
                                 .background(Color.White, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "👵",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontSize = 28.sp
-                            )
+                            if (avatarDisplay.first && uiState.seniorAvatarUrl != null) {
+                                // 显示自定义头像
+                                AsyncImage(
+                                    model = uiState.seniorAvatarUrl,
+                                    contentDescription = "Senior Avatar",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                // 显示emoji
+                                Text(
+                                    text = uiState.seniorAvatarEmoji,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontSize = 28.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -192,6 +214,7 @@ fun CaregiverAIChatScreen(
                         ) { message ->
                             MessageBubble(
                                 message = message,
+                                caregiverAvatarUrl = uiState.caregiverAvatarUrl,
                                 isPlaying = uiState.playingMessageId == message.id,
                                 onPlayClick = { id, url -> viewModel.playAudioMessage(id, url) },
                                 onPauseClick = { viewModel.stopAudioPlayback() }
@@ -299,6 +322,7 @@ private fun WelcomeMessage(
 @Composable
 private fun MessageBubble(
     message: ChatMessage,
+    caregiverAvatarUrl: String? = null,
     isPlaying: Boolean = false,
     onPlayClick: (String, String) -> Unit = { _, _ -> },
     onPauseClick: () -> Unit = {},
@@ -366,19 +390,37 @@ private fun MessageBubble(
         
         if (!isAssistant) {
             Spacer(modifier = Modifier.width(8.dp))
-            // Caregiver Avatar
+            // Caregiver Avatar - 使用自定义头像
+            val avatarDisplay = AvatarHelper.getDisplayAvatar(
+                customAvatarUrl = caregiverAvatarUrl,
+                age = 0,
+                gender = "",
+                avatarType = ""
+            )
+            
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = CircleShape,
                 color = Color(0xFFF3F4F6)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = "Caregiver",
-                        tint = Color(0xFF6B7280),
-                        modifier = Modifier.size(24.dp)
-                    )
+                    if (avatarDisplay.first && caregiverAvatarUrl != null) {
+                        AsyncImage(
+                            model = caregiverAvatarUrl,
+                            contentDescription = "Caregiver",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Caregiver",
+                            tint = Color(0xFF6B7280),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

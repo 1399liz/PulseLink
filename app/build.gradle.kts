@@ -80,6 +80,9 @@ dependencies {
     // DataStore
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     
+    // Coil for image loading
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    
     // QR Code Generation
     implementation("com.google.zxing:core:3.5.3")
     

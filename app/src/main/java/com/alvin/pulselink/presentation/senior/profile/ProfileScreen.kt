@@ -31,12 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.components.LoadingScreen
 import com.alvin.pulselink.presentation.common.components.SeniorIdQRDialog
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.ui.theme.PulseLinkTheme
 import com.alvin.pulselink.util.QRCodeGenerator
+import com.alvin.pulselink.util.AvatarHelper
 
 @Composable
 fun ProfileScreen(
@@ -47,11 +49,17 @@ fun ProfileScreen(
     onNavigateToReminderList: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToLinkGuard: () -> Unit = {},
+    onNavigateToEditProfile: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(2) } // Profile tab selected
+    
+    // Refresh profile data when screen is displayed (e.g., returning from edit)
+    LaunchedEffect(Unit) {
+        viewModel.refreshProfile()
+    }
     
     // 在一级页面时，返回手势退出应用
     BackHandler {
@@ -88,7 +96,10 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 
                 // User Profile Card
-                UserProfileCard(uiState = uiState)
+                UserProfileCard(
+                    uiState = uiState,
+                    onEditClick = onNavigateToEditProfile
+                )
                 
                 Spacer(modifier = Modifier.height(24.dp))
                 
@@ -122,7 +133,10 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun UserProfileCard(uiState: ProfileUiState) {
+private fun UserProfileCard(
+    uiState: ProfileUiState,
+    onEditClick: () -> Unit = {}
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -143,13 +157,36 @@ private fun UserProfileCard(uiState: ProfileUiState) {
                             Color(0xFF4A8EEE)
                         )
                     )
-                ),
-            contentAlignment = Alignment.Center
+                )
         ) {
+            // Edit button in top-right corner
+            IconButton(
+                onClick = onEditClick,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Profile",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            
+            // User info centered
             Column(
+                modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // User Avatar - Display Emoji instead of Icon
+                // User Avatar - Use unified avatar display logic
+                val (useCustomAvatar, avatarContent) = AvatarHelper.getDisplayAvatar(
+                    customAvatarUrl = uiState.customAvatarUrl,
+                    age = uiState.age,
+                    gender = uiState.gender,
+                    avatarType = uiState.avatarType
+                )
+                
                 Box(
                     modifier = Modifier
                         .size(80.dp)
@@ -157,11 +194,22 @@ private fun UserProfileCard(uiState: ProfileUiState) {
                         .background(Color.White),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = uiState.avatarEmoji,
-                        fontSize = 48.sp,
-                        color = Color.Unspecified
-                    )
+                    if (useCustomAvatar) {
+                        // Display custom avatar from Firebase Storage
+                        AsyncImage(
+                            model = avatarContent,
+                            contentDescription = "User Avatar",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        // Display emoji avatar
+                        Text(
+                            text = avatarContent,
+                            fontSize = 48.sp,
+                            color = Color.Unspecified
+                        )
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(16.dp))

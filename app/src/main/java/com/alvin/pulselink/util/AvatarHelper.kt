@@ -73,4 +73,32 @@ object AvatarHelper {
         val avatarType = getAvatarType(age, gender)
         return getAvatarIcon(avatarType)
     }
+    
+    /**
+     * 统一的头像显示逻辑
+     * @return Pair<Boolean, String> - (是否使用自定义头像, emoji或URL)
+     * 
+     * 逻辑：
+     * 1. 如果有 customAvatarUrl，返回 true 和 URL
+     * 2. 否则根据年龄和性别返回 false 和 emoji
+     */
+    fun getDisplayAvatar(
+        customAvatarUrl: String?,
+        age: Int,
+        gender: String,
+        avatarType: String = ""
+    ): Pair<Boolean, String> {
+        return if (!customAvatarUrl.isNullOrEmpty()) {
+            // 有自定义头像，使用自定义头像
+            true to customAvatarUrl
+        } else {
+            // 没有自定义头像，使用 emoji
+            val emoji = if (avatarType.isNotBlank()) {
+                getAvatarEmoji(avatarType)
+            } else {
+                getAvatarEmojiByAgeGender(age, gender)
+            }
+            false to emoji
+        }
+    }
 }

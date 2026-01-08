@@ -33,7 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import com.alvin.pulselink.util.AvatarHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.min
 
@@ -328,17 +330,40 @@ private fun LovedOneCard(
         ) {
             // Avatar with status indicator
             Box {
-                Text(
-                    text = lovedOne.emoji,
-                    fontSize = 40.sp,
+                // 使用统一的头像显示逻辑
+                val avatarDisplay = AvatarHelper.getDisplayAvatar(
+                    customAvatarUrl = lovedOne.customAvatarUrl,
+                    age = 0, // 使用已有的emoji，不重新生成
+                    gender = "",
+                    avatarType = ""
+                )
+                
+                Box(
                     modifier = Modifier
                         .size(56.dp)
                         .background(
                             color = Color.White,
                             shape = CircleShape
                         )
-                        .padding(8.dp)
-                )
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (avatarDisplay.first && lovedOne.customAvatarUrl != null) {
+                        // 显示自定义头像
+                        AsyncImage(
+                            model = lovedOne.customAvatarUrl,
+                            contentDescription = "Avatar",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // 显示emoji
+                        Text(
+                            text = lovedOne.emoji,
+                            fontSize = 40.sp,
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(16.dp)

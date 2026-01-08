@@ -13,7 +13,8 @@ data class SeniorProfile(
     val name: String = "",
     val age: Int = 0,
     val gender: String = "",                // "Male" or "Female"
-    val avatarType: String = "",            // 头像类型标识
+    val avatarType: String = "",            // 头像类型标识（emoji）
+    val customAvatarUrl: String? = null,    // 自定义头像 URL (Firebase Storage)
     val creatorId: String = "",             // 创建者 UID（护理者代创建时的 UID）
     val createdAt: Long = System.currentTimeMillis(),
     val registrationType: String = "CAREGIVER_CREATED",  // "SELF_REGISTERED" | "CAREGIVER_CREATED"

@@ -22,7 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import com.alvin.pulselink.util.AvatarHelper
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.domain.usecase.profile.ManagedSeniorInfo
@@ -248,7 +250,13 @@ private fun SeniorCard(
     val isPending = seniorInfo.relation.status == "pending"
     
     // Get avatar emoji based on avatarType
-    val avatarEmoji = com.alvin.pulselink.util.AvatarHelper.getAvatarEmoji(profile.avatarType)
+    val avatarEmoji = AvatarHelper.getAvatarEmoji(profile.avatarType)
+    val avatarDisplay = AvatarHelper.getDisplayAvatar(
+        customAvatarUrl = profile.customAvatarUrl,
+        age = 0,
+        gender = "",
+        avatarType = ""
+    )
     
     // QR Code dialog state
     var showQRDialog by remember { mutableStateOf(false) }
@@ -275,18 +283,30 @@ private fun SeniorCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // Avatar emoji
-                    Text(
-                        text = avatarEmoji,
-                        fontSize = 40.sp,
+                    // Avatar with custom support
+                    Box(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
                                 color = Color.White,
                                 shape = androidx.compose.foundation.shape.CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (avatarDisplay.first && profile.customAvatarUrl != null) {
+                            AsyncImage(
+                                model = profile.customAvatarUrl,
+                                contentDescription = "Avatar",
+                                modifier = Modifier.fillMaxSize()
                             )
-                            .padding(8.dp)
-                    )
+                        } else {
+                            Text(
+                                text = avatarEmoji,
+                                fontSize = 40.sp,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
                     
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {

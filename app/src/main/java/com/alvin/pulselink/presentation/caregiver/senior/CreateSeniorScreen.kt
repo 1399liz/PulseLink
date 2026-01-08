@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -252,6 +253,12 @@ private fun SeniorCard(seniorInfo: ManagedSeniorInfo, viewModel: ManageSeniorsVi
     
     // Get avatar emoji based on avatarType
     val avatarEmoji = AvatarHelper.getAvatarEmoji(senior.avatarType)
+    val avatarDisplay = AvatarHelper.getDisplayAvatar(
+        customAvatarUrl = senior.customAvatarUrl,
+        age = 0,
+        gender = "",
+        avatarType = ""
+    )
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -270,18 +277,30 @@ private fun SeniorCard(seniorInfo: ManagedSeniorInfo, viewModel: ManageSeniorsVi
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    // Avatar emoji
-                    Text(
-                        text = avatarEmoji,
-                        fontSize = 40.sp,
+                    // Avatar with custom support
+                    Box(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
                                 color = Color.White,
                                 shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (avatarDisplay.first && senior.customAvatarUrl != null) {
+                            AsyncImage(
+                                model = senior.customAvatarUrl,
+                                contentDescription = "Avatar",
+                                modifier = Modifier.fillMaxSize()
                             )
-                            .padding(8.dp)
-                    )
+                        } else {
+                            Text(
+                                text = avatarEmoji,
+                                fontSize = 40.sp,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
                     
                     Column {
                         // Display name: 老人名字(nickname)

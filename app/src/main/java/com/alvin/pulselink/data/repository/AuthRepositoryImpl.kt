@@ -447,7 +447,8 @@ class AuthRepositoryImpl @Inject constructor(
                     email = document.getString("email") ?: firebaseUser.email ?: "",
                     name = document.getString("username") ?: "",
                     username = document.getString("username") ?: "",
-                    role = UserRole.valueOf(role)
+                    role = UserRole.valueOf(role),
+                    customAvatarUrl = document.getString("customAvatarUrl")
                 )
             } else {
                 // 如果 Firestore 中没有，从 User Profile 解析
@@ -587,6 +588,69 @@ class AuthRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "changePassword failed", e)
+            Result.failure(e)
+        }
+    }
+    
+    /**
+     * 更新用户名
+     */
+    override suspend fun updateUserName(newName: String): Result<Unit> {
+        return try {
+            val user = firebaseAuth.currentUser 
+                ?: throw Exception("No user logged in")
+            
+            val uid = user.uid
+            Log.d(TAG, "Updating username for user: $uid to: $newName")
+            
+            // Update Firestore users collection - update both 'name' and 'username' for consistency
+            firestore.collection("users")
+                .document(uid)
+                .update(mapOf(
+                    "name" to newName,
+                    "username" to newName
+                ))
+                .await()
+            
+            // Update local cache
+            val currentUser = localDataSource.getUser()
+            if (currentUser != null) {
+                val (id, _, role) = currentUser
+                if (id != null && role != null) {
+                    localDataSource.saveUser(id, newName, role)
+                    Log.d(TAG, "Local cache updated with new name: $newName")
+                }
+            }
+            
+            Log.d(TAG, "Username updated successfully")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update username", e)
+            Result.failure(e)
+        }
+    }
+    
+    /**
+     * 更新自定义头像URL
+     */
+    override suspend fun updateAvatarUrl(avatarUrl: String): Result<Unit> {
+        return try {
+            val user = firebaseAuth.currentUser 
+                ?: throw Exception("No user logged in")
+            
+            val uid = user.uid
+            Log.d(TAG, "Updating avatar URL for user: $uid to: $avatarUrl")
+            
+            // Update Firestore users collection
+            firestore.collection("users")
+                .document(uid)
+                .update("customAvatarUrl", avatarUrl)
+                .await()
+            
+            Log.d(TAG, "Avatar URL updated successfully")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update avatar URL", e)
             Result.failure(e)
         }
     }

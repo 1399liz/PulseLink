@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.caregiver.dashboard.CareNavigationBar
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 
@@ -43,10 +44,16 @@ fun CaregiverProfileScreen(
     onNavigateToLinkGuard: () -> Unit,
     onNavigateToPrivacySecurity: () -> Unit,
     onNavigateToHelpCenter: () -> Unit,
+    onNavigateToEditProfile: () -> Unit = {},
     onLogout: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    
+    // Refresh profile data when screen is displayed (e.g., returning from edit)
+    LaunchedEffect(Unit) {
+        viewModel.refreshProfile()
+    }
     
     // 在一级页面时，返回手势退出应用
     BackHandler {
@@ -101,10 +108,25 @@ fun CaregiverProfileScreen(
                     .padding(vertical = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
+                // Edit button in top-right corner
+                IconButton(
+                    onClick = onNavigateToEditProfile,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit Profile",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Profile Icon
+                    // Profile Icon/Avatar
                     Box(
                         modifier = Modifier
                             .size(80.dp)
@@ -112,12 +134,23 @@ fun CaregiverProfileScreen(
                             .background(Color.White),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Profile",
-                            tint = Color(0xFF9333EA),
-                            modifier = Modifier.size(40.dp)
-                        )
+                        if (!uiState.customAvatarUrl.isNullOrEmpty()) {
+                            // Display custom avatar
+                            AsyncImage(
+                                model = uiState.customAvatarUrl,
+                                contentDescription = "Profile",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                            )
+                        } else {
+                            // Display default icon
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Profile",
+                                tint = Color(0xFF9333EA),
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
                     }
                     
                     Spacer(modifier = Modifier.height(16.dp))

@@ -9,7 +9,10 @@ import com.alvin.pulselink.domain.model.MessageType
 import com.alvin.pulselink.domain.repository.ChatRepository
 import com.alvin.pulselink.domain.usecase.ChatWithAIUseCase
 import com.alvin.pulselink.domain.usecase.VoiceToTextUseCase
+import com.alvin.pulselink.domain.repository.SeniorProfileRepository
+import com.alvin.pulselink.domain.repository.AuthRepository
 import com.alvin.pulselink.presentation.common.base.BaseViewModel
+import com.alvin.pulselink.util.AvatarHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -41,6 +44,8 @@ import javax.inject.Inject
 class CaregiverAIChatViewModel @Inject constructor(
     private val chatWithAIUseCase: ChatWithAIUseCase,
     private val chatRepository: ChatRepository,
+    private val seniorProfileRepository: SeniorProfileRepository,
+    private val authRepository: AuthRepository,
     private val firestore: FirebaseFirestore,
     private val storage: FirebaseStorage,
     private val auth: FirebaseAuth,
@@ -121,6 +126,12 @@ class CaregiverAIChatViewModel @Inject constructor(
                 
                 Log.d(TAG, "Initializing consultation: $consultationId")
                 
+                // 加载老人的头像信息
+                loadSeniorAvatar(seniorProfileId)
+                
+                // 加载Caregiver自己的头像
+                loadCaregiverAvatar()
+                
                 // 加载咨询历史
                 getConsultationHistory(consultationId).collect { messages ->
                     _uiState.update { 
@@ -139,6 +150,50 @@ class CaregiverAIChatViewModel @Inject constructor(
                     ) 
                 }
             }
+        }
+    }
+
+    /**
+     * 加载老人头像
+     */
+    private suspend fun loadSeniorAvatar(seniorProfileId: String) {
+        try {
+            val profileResult = seniorProfileRepository.getProfileById(seniorProfileId)
+            profileResult.onSuccess { profile ->
+                val avatarEmoji = if (profile.avatarType.isNotBlank()) {
+                    AvatarHelper.getAvatarEmoji(profile.avatarType)
+                } else {
+                    AvatarHelper.getAvatarEmojiByAgeGender(profile.age, profile.gender)
+                }
+                _uiState.update {
+                    it.copy(
+                        seniorAvatarUrl = profile.customAvatarUrl,
+                        seniorAvatarEmoji = avatarEmoji
+                    )
+                }
+                Log.d(TAG, "Loaded senior avatar - emoji: $avatarEmoji, url: ${profile.customAvatarUrl}")
+            }.onFailure { e ->
+                Log.w(TAG, "Failed to load senior avatar: ${e.message}")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading senior avatar", e)
+        }
+    }
+
+    /**
+     * 加载Caregiver自己的头像
+     */
+    private suspend fun loadCaregiverAvatar() {
+        try {
+            val currentUser = authRepository.getCurrentUser()
+            currentUser?.let { user ->
+                _uiState.update {
+                    it.copy(caregiverAvatarUrl = user.customAvatarUrl)
+                }
+                Log.d(TAG, "Loaded caregiver avatar: ${user.customAvatarUrl}")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error loading caregiver avatar", e)
         }
     }
 
@@ -624,5 +679,8 @@ data class CaregiverAIChatUiState(
     val recordingAmplitude: Float = 0f,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val playingMessageId: String? = null
+    val playingMessageId: String? = null,
+    val seniorAvatarUrl: String? = null,   // 老人自定义头像
+    val seniorAvatarEmoji: String = "👵",  // 老人emoji头像
+    val caregiverAvatarUrl: String? = null // Caregiver自定义头像
 )
