@@ -1,5 +1,5 @@
 ﻿package com.alvin.pulselink.presentation.caregiver.chat
-
+import androidx.compose.ui.draw.clip
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import com.alvin.pulselink.util.AvatarHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -250,7 +251,10 @@ private fun ChatLovedOneCard(
                     AsyncImage(
                         model = lovedOne.customAvatarUrl,
                         contentDescription = "Avatar",
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 } else {
                     // 显示emoji
