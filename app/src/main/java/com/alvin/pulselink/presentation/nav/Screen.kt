@@ -59,6 +59,9 @@ sealed class Screen(val route: String) {
     /** 老人个人资料 */
     object SeniorProfile : Screen("senior/profile")
     
+    /** 编辑老人个人资料 */
+    object EditProfile : Screen("senior/edit_profile")
+    
     /** 老人端链接请求审批（Link Guard） */
     object SeniorLinkGuard : Screen("senior/link_guard")
     
@@ -77,6 +80,9 @@ sealed class Screen(val route: String) {
     
     /** 子女个人资料 */
     object CaregiverProfile : Screen("caregiver/profile")
+    
+    /** 编辑子女个人资料 */
+    object CaregiverEditProfile : Screen("caregiver/edit_profile")
     
     /** 设置 */
     object CareSettings : Screen("caregiver/settings")

@@ -112,11 +112,13 @@ class LinkSeniorViewModel @Inject constructor(
                     val historyItems = relations.map { relation ->
                         var seniorName = ""
                         var avatarType = ""
+                        var customAvatarUrl: String? = null
                         
                         seniorProfileRepository.getProfileById(relation.seniorId)
                             .onSuccess { profile ->
                                 seniorName = profile.name
                                 avatarType = profile.avatarType
+                                customAvatarUrl = profile.customAvatarUrl
                             }
                             .onFailure { error ->
                                 Log.e("LinkSeniorVM", "Failed to load senior ${relation.seniorId}: ${error.message}")
@@ -125,7 +127,8 @@ class LinkSeniorViewModel @Inject constructor(
                         LinkHistoryItem(
                             relation = relation,
                             seniorName = seniorName,
-                            seniorAvatarType = avatarType
+                            seniorAvatarType = avatarType,
+                            seniorCustomAvatarUrl = customAvatarUrl
                         )
                     }
                     

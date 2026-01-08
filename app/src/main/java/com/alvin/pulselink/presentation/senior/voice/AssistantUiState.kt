@@ -13,6 +13,7 @@ data class AssistantUiState(
     val error: String? = null,
     val isLoadingHistory: Boolean = true,
     val userAvatarEmoji: String = "🧓", // 默认老人头像
+    val userAvatarUrl: String? = null, // 自定义头像URL
     // 音频录制相关
     val isRecording: Boolean = false,
     val recordingAmplitude: Float = 0f, // 归一化音量 (0.0 - 1.0)

@@ -61,11 +61,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.alvin.pulselink.domain.model.ChatMessage
 import com.alvin.pulselink.presentation.common.components.PulseLinkSnackbar
 import com.alvin.pulselink.presentation.common.components.SeniorBottomNavigationBar
 import com.alvin.pulselink.presentation.common.state.SnackbarType
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import com.alvin.pulselink.util.AvatarHelper
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -247,6 +249,7 @@ fun VoiceAssistantScreen(
                     messages = uiState.messages,
                     isAiThinking = uiState.sending,
                     userAvatarEmoji = uiState.userAvatarEmoji,
+                    userAvatarUrl = uiState.userAvatarUrl,
                     playingMessageId = uiState.playingMessageId,
                     onPlayAudio = { messageId, downloadUrl ->
                         if (messageId.isBlank()) {
@@ -273,6 +276,7 @@ private fun ChatList(
     messages: List<ChatMessage>, 
     isAiThinking: Boolean = false, 
     userAvatarEmoji: String = "🧓",
+    userAvatarUrl: String? = null,
     playingMessageId: String? = null,
     onPlayAudio: (String, String) -> Unit
 ) {
@@ -309,6 +313,7 @@ private fun ChatList(
             ChatMessageItem(
                 message = msg, 
                 userAvatarEmoji = userAvatarEmoji,
+                userAvatarUrl = userAvatarUrl,
                 playingMessageId = playingMessageId,
                 onPlayAudio = onPlayAudio
             )
@@ -327,6 +332,7 @@ private fun ChatList(
 private fun ChatMessageItem(
     message: ChatMessage, 
     userAvatarEmoji: String = "🧓",
+    userAvatarUrl: String? = null,
     playingMessageId: String? = null,
     onPlayAudio: (String, String) -> Unit = { _, _ -> }
 ) {
@@ -411,17 +417,34 @@ private fun ChatMessageItem(
         
         if (!message.fromAssistant) {
             Spacer(modifier = Modifier.width(8.dp))
-            // User Avatar - using emoji
+            // User Avatar - 使用统一的头像显示逻辑
+            val avatarDisplay = AvatarHelper.getDisplayAvatar(
+                customAvatarUrl = userAvatarUrl,
+                age = 0,
+                gender = "",
+                avatarType = ""
+            )
+            
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = CircleShape,
                 color = Color(0xFFF3F4F6)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = userAvatarEmoji,
-                        fontSize = 24.scaledSp()
-                    )
+                    if (avatarDisplay.first && userAvatarUrl != null) {
+                        // 显示自定义头像
+                        AsyncImage(
+                            model = userAvatarUrl,
+                            contentDescription = "User Avatar",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // 显示emoji
+                        Text(
+                            text = userAvatarEmoji,
+                            fontSize = 24.scaledSp()
+                        )
+                    }
                 }
             }
         }

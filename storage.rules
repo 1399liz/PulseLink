@@ -20,6 +20,12 @@ service firebase.storage {
       allow read, write: if isAuthenticated();
     }
 
+    // Avatar images path: avatars/senior/{seniorId}/{fileName} and avatars/caregiver/{caregiverId}/{fileName}
+    match /avatars/{userType}/{userId}/{allPaths=**} {
+      allow read: if true;  // Public read for avatars
+      allow write: if isAuthenticated();  // Only authenticated users can upload
+    }
+
     // Legacy Voice messages path: voice_messages/{userId}/{fileName}
     // Keep this for backward compatibility during migration
     match /voice_messages/{userId}/{allPaths=**} {

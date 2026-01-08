@@ -25,7 +25,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.theme.scaledSp
+import com.alvin.pulselink.util.AvatarHelper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alvin.pulselink.presentation.caregiver.dashboard.CareDashboardViewModel
 import com.alvin.pulselink.presentation.caregiver.dashboard.LovedOne
@@ -226,18 +228,39 @@ private fun ChatLovedOneCard(
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar
-            Text(
-                text = lovedOne.emoji,
-                fontSize = 48.sp,
+            // Avatar - 使用统一的头像显示逻辑
+            val avatarDisplay = AvatarHelper.getDisplayAvatar(
+                customAvatarUrl = lovedOne.customAvatarUrl,
+                age = 0,
+                gender = "",
+                avatarType = ""
+            )
+            
+            Box(
                 modifier = Modifier
                     .size(64.dp)
                     .background(
                         color = Color.White,
                         shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (avatarDisplay.first && lovedOne.customAvatarUrl != null) {
+                    // 显示自定义头像
+                    AsyncImage(
+                        model = lovedOne.customAvatarUrl,
+                        contentDescription = "Avatar",
+                        modifier = Modifier.fillMaxSize()
                     )
-                    .padding(8.dp)
-            )
+                } else {
+                    // 显示emoji
+                    Text(
+                        text = lovedOne.emoji,
+                        fontSize = 48.sp,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+            }
             
             Spacer(modifier = Modifier.width(16.dp))
             

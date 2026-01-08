@@ -36,6 +36,13 @@ class ProfileViewModel @Inject constructor(
         loadProfileData()
     }
     
+    /**
+     * Refresh profile data (call this when returning from edit screen)
+     */
+    fun refreshProfile() {
+        loadProfileData()
+    }
+    
     private fun loadProfileData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
@@ -119,6 +126,7 @@ class ProfileViewModel @Inject constructor(
                             gender = profile.gender,
                             avatarType = profile.avatarType,
                             avatarEmoji = avatarEmoji,
+                            customAvatarUrl = profile.customAvatarUrl,
                             daysUsed = daysUsed,
                             seniorId = seniorId,
                             bloodPressure = "${latestHealthData.systolic}/${latestHealthData.diastolic}",
@@ -138,6 +146,7 @@ class ProfileViewModel @Inject constructor(
                             gender = profile.gender,
                             avatarType = profile.avatarType,
                             avatarEmoji = avatarEmoji,
+                            customAvatarUrl = profile.customAvatarUrl,
                             daysUsed = daysUsed,
                             seniorId = seniorId,
                             bloodPressure = "--/--",

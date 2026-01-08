@@ -46,6 +46,12 @@ interface AuthRepository {
     // 修改密码
     suspend fun changePassword(currentPassword: String?, newPassword: String): Result<Unit>
     
+    // 更新用户名
+    suspend fun updateUserName(newName: String): Result<Unit>
+    
+    // 更新自定义头像URL
+    suspend fun updateAvatarUrl(avatarUrl: String): Result<Unit>
+    
     // 保存当前登录凭证（用于重新认证）
     fun saveCurrentCredentials(email: String, password: String)
     

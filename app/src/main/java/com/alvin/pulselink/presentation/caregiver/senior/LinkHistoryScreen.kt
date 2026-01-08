@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.alvin.pulselink.presentation.common.theme.scaledSp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -231,6 +232,12 @@ private fun HistoryCard(item: LinkHistoryItem) {
     } else {
         "🧓" // Default emoji for senior
     }
+    val avatarDisplay = AvatarHelper.getDisplayAvatar(
+        customAvatarUrl = item.seniorCustomAvatarUrl,
+        age = 0,
+        gender = "",
+        avatarType = ""
+    )
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -249,18 +256,30 @@ private fun HistoryCard(item: LinkHistoryItem) {
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    // Avatar emoji
-                    Text(
-                        text = avatarEmoji,
-                        fontSize = 40.sp,
+                    // Avatar with custom support
+                    Box(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
                                 color = Color.White,
                                 shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (avatarDisplay.first && item.seniorCustomAvatarUrl != null) {
+                            AsyncImage(
+                                model = item.seniorCustomAvatarUrl,
+                                contentDescription = "Avatar",
+                                modifier = Modifier.fillMaxSize()
                             )
-                            .padding(8.dp)
-                    )
+                        } else {
+                            Text(
+                                text = avatarEmoji,
+                                fontSize = 40.sp,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
                     
                     Column {
                         Text(

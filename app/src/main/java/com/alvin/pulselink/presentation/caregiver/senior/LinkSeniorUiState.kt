@@ -35,5 +35,6 @@ data class LinkSeniorUiState(
 data class LinkHistoryItem(
     val relation: CaregiverRelation,
     val seniorName: String,
-    val seniorAvatarType: String
+    val seniorAvatarType: String,
+    val seniorCustomAvatarUrl: String? = null
 )

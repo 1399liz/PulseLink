@@ -30,6 +30,7 @@ enum class HealthStatus {
 
 data class CaregiverProfileUiState(
     val userName: String = "",
+    val customAvatarUrl: String? = null,  // 自定义头像 URL
     val managedMembersCount: Int = 0,
     val goodStatusCount: Int = 0,
     val attentionCount: Int = 0,
@@ -57,12 +58,20 @@ class CaregiverProfileViewModel @Inject constructor(
         loadProfileData()
     }
     
+    /**
+     * Refresh profile data (call this when returning from edit screen)
+     */
+    fun refreshProfile() {
+        loadProfileData()
+    }
+    
     private fun loadProfileData() {
         Log.d("ProfileVM", "========== loadProfileData() STARTED ==========")
         viewModelScope.launch {
-            // 1️⃣ 立即从本地缓存读取用户名
-            val cachedUser = localDataSource.getUser()
-            val cachedName = cachedUser?.second ?: "Caregiver"
+            // 1️⃣ 从 AuthRepository 获取完整用户信息（包括头像）
+            val currentUser = authRepository.getCurrentUser()
+            val userName = currentUser?.name ?: "Caregiver"
+            val avatarUrl = currentUser?.customAvatarUrl
 
             // 2️⃣ 加载管理的老人数据并统计健康状态（优先，因为这是主要数据）
             loadManagedSeniorsData()
@@ -70,9 +79,12 @@ class CaregiverProfileViewModel @Inject constructor(
             // 3️⃣ 加载待审批请求数量
             loadPendingRequestsCount()
             
-            // 4️⃣ 更新用户名
+            // 4️⃣ 更新用户名和头像
             _uiState.update {
-                it.copy(userName = cachedName)
+                it.copy(
+                    userName = userName,
+                    customAvatarUrl = avatarUrl
+                )
             }
             
             // 5️⃣ 后台静默同步 Firestore (检查更新)

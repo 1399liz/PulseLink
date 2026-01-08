@@ -53,7 +53,7 @@ class AssistantViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AssistantUiState())
     val uiState: StateFlow<AssistantUiState> = _uiState.asStateFlow()
     
-    private val audioRecorder = com.alvin.pulselink.data.speech.AudioRecorder(context)
+    private val     audioRecorder = com.alvin.pulselink.data.speech.AudioRecorder(context)
     private val audioPlayer = com.alvin.pulselink.data.speech.AudioPlayer(context)
     private val ttsManager = com.alvin.pulselink.data.speech.TextToSpeechManager(context)
     private var amplitudeJob: kotlinx.coroutines.Job? = null
@@ -307,8 +307,13 @@ class AssistantViewModel @Inject constructor(
                     } else {
                         AvatarHelper.getAvatarEmojiByAgeGender(profile.age, profile.gender)
                     }
-                    Log.d(TAG, "User avatar loaded: $avatarEmoji (type: ${profile.avatarType})")
-                    _uiState.update { it.copy(userAvatarEmoji = avatarEmoji) }
+                    Log.d(TAG, "User avatar loaded: $avatarEmoji (type: ${profile.avatarType}), customUrl: ${profile.customAvatarUrl}")
+                    _uiState.update { 
+                        it.copy(
+                            userAvatarEmoji = avatarEmoji,
+                            userAvatarUrl = profile.customAvatarUrl
+                        ) 
+                    }
                 }.onFailure { e ->
                     Log.e(TAG, "Failed to load user avatar", e)
                     // 使用默认头像

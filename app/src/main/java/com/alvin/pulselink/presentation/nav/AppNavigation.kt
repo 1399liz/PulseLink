@@ -24,6 +24,7 @@ import com.alvin.pulselink.presentation.caregiver.dashboard.CareDashboardViewMod
 import com.alvin.pulselink.presentation.caregiver.chat.CareChatScreen
 import com.alvin.pulselink.presentation.caregiver.profile.CaregiverProfileScreen
 import com.alvin.pulselink.presentation.caregiver.profile.CaregiverProfileViewModel
+import com.alvin.pulselink.presentation.caregiver.profile.CaregiverEditProfileScreen
 import com.alvin.pulselink.presentation.caregiver.settings.CareSettingsScreen
 import com.alvin.pulselink.presentation.caregiver.senior.ManageSeniorsScreen
 import com.alvin.pulselink.presentation.caregiver.senior.CreateSeniorScreen
@@ -37,6 +38,7 @@ import com.alvin.pulselink.presentation.senior.health.HealthReportScreen
 import com.alvin.pulselink.presentation.senior.history.HealthHistoryScreen
 import com.alvin.pulselink.presentation.senior.linkguard.SeniorLinkGuardScreen
 import com.alvin.pulselink.presentation.senior.profile.ProfileScreen
+import com.alvin.pulselink.presentation.senior.profile.EditProfileScreen
 import com.alvin.pulselink.presentation.senior.reminder.ReminderScreen
 import com.alvin.pulselink.presentation.senior.reminder.ReminderListScreen
 import com.alvin.pulselink.presentation.senior.settings.PermissionManagementScreen
@@ -274,11 +276,18 @@ fun AppNavigation(
                 onNavigateToReminderList = { navController.navigate(Screen.ReminderList.route) },
                 onNavigateToSettings = { navController.navigate(Screen.SeniorSettings.route) },
                 onNavigateToLinkGuard = { navController.navigate(Screen.SeniorLinkGuard.route) },
+                onNavigateToEditProfile = { navController.navigate(Screen.EditProfile.route) },
                 onLogout = {
                     navController.navigate(Screen.Welcome.route) {
                         popUpTo(Screen.SeniorHome.route) { inclusive = true }
                     }
                 }
+            )
+        }
+        
+        composable(route = Screen.EditProfile.route) {
+            EditProfileScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         
@@ -357,11 +366,18 @@ fun AppNavigation(
                 onNavigateToLinkGuard = { navController.navigate(Screen.FamilyRequests.route) },
                 onNavigateToPrivacySecurity = { /* TODO: Implement */ },
                 onNavigateToHelpCenter = { /* TODO: Implement */ },
+                onNavigateToEditProfile = { navController.navigate(Screen.CaregiverEditProfile.route) },
                 onLogout = {
                     navController.navigate(Screen.Welcome.route) {
                         popUpTo(Screen.CaregiverHome.route) { inclusive = true }
                     }
                 }
+            )
+        }
+        
+        composable(route = Screen.CaregiverEditProfile.route) {
+            CaregiverEditProfileScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
         

@@ -6,6 +6,7 @@ data class ProfileUiState(
     val gender: String = "",  // 从 Firestore Senior 数据加载
     val avatarType: String = "",  // 从 Firestore Senior 数据加载
     val avatarEmoji: String = "🧓",  // 根据 avatarType 通过 AvatarHelper 获取
+    val customAvatarUrl: String? = null,  // 自定义头像 URL
     val daysUsed: Int = 0,  // 根据 createdAt 计算
     val seniorId: String = "",  // Senior ID for QR code sharing
     val bloodPressure: String = "--/--",  // 从 health_data 集合获取最新数据
