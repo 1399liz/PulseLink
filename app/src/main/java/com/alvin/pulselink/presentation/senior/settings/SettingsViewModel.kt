@@ -40,17 +40,6 @@ class SettingsViewModel @Inject constructor(
     
     init {
         loadFontSize()
-        checkAuthStatus()
-    }
-    
-    private fun checkAuthStatus() {
-        val currentUser = firebaseAuth.currentUser
-        Log.d(TAG, "checkAuthStatus: currentUser = ${currentUser?.uid ?: "null"}")
-        if (currentUser != null) {
-            Log.d(TAG, "checkAuthStatus: User is logged in, email = ${currentUser.email}")
-        } else {
-            Log.e(TAG, "checkAuthStatus: User is NOT logged in!")
-        }
     }
     
     private fun loadFontSize() {
@@ -429,22 +418,5 @@ class SettingsViewModel @Inject constructor(
      */
     fun clearAccountDeletionSuccess() {
         _uiState.update { it.copy(accountDeletionSuccess = false) }
-    }
-    
-    /**
-     * 测试方法：刷新认证状态
-     */
-    fun refreshAuthState() {
-        checkAuthStatus()
-        val currentUser = firebaseAuth.currentUser
-        _uiState.update { 
-            it.copy(
-                accountDeletionError = if (currentUser == null) {
-                    "Auth state: NOT logged in"
-                } else {
-                    "Auth state: Logged in as ${currentUser.email} (${currentUser.uid})"
-                }
-            )
-        }
     }
 }
