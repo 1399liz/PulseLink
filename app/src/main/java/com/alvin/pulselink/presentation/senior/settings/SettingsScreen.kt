@@ -239,39 +239,6 @@ fun SettingsScreen(
                 title = "Account Management"
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // 调试按钮：检查认证状态
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { viewModel.refreshAuthState() },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFE0F2FE)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.BugReport,
-                                contentDescription = null,
-                                tint = Color(0xFF0284C7),
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Check Auth Status (Debug)",
-                                fontSize = 14.scaledSp(),
-                                fontWeight = FontWeight.Medium,
-                                color = Color(0xFF0284C7)
-                            )
-                        }
-                    }
-                    
                     // Delete Account Button
                     Card(
                         modifier = Modifier
@@ -439,6 +406,7 @@ fun SettingsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
                         .padding(vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -509,12 +477,13 @@ fun SettingsScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFDC2626),
                             contentColor = Color.White
                         ),
+                        contentPadding = PaddingValues(vertical = 16.dp, horizontal = 16.dp),
                         enabled = !uiState.isDeletingAccount
                     ) {
                         if (uiState.isDeletingAccount) {
@@ -538,12 +507,13 @@ fun SettingsScreen(
                         onClick = { showDeleteAccountDialog = false },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFE5E7EB),
                             contentColor = Color(0xFF2C3E50)
                         ),
+                        contentPadding = PaddingValues(vertical = 16.dp, horizontal = 16.dp),
                         enabled = !uiState.isDeletingAccount
                     ) {
                         Text(
